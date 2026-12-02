@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LinkWich-IT | Cotizador Profesional</title>
-  <link rel="stylesheet" href="style.css?v=20261202-images-order" />
+  <link rel="stylesheet" href="style.css?v=20261202-images-layout" />
 
   <style>
     .field-help {
@@ -380,6 +380,13 @@
           <span data-i18n="pdfImageSelect">Seleccionar imágenes</span>
           <input id="pdfImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="pdfImagesHelp">
         </label>
+        <label class="field lwq-image-upload">
+          <span data-i18n="pdfImageLayout">Distribución en el PDF</span>
+          <select id="pdfImageLayout">
+            <option value="1" data-i18n="pdfImageSingle">Una imagen por fila</option>
+            <option value="2" data-i18n="pdfImagePair">Dos imágenes por fila</option>
+          </select>
+        </label>
         <p id="pdfImageStatus" class="field-help" role="status"></p>
         <div id="pdfImageList"></div>
       </section>
@@ -652,7 +659,7 @@
           render();
         })();
         var script = document.createElement("script");
-        script.src = "script.js?v=20261202-images-order";
+        script.src = "script.js?v=20261202-images-layout";
         document.body.appendChild(script);
         return;
       }
