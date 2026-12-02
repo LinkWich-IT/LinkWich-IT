@@ -11,6 +11,13 @@ const DEFAULT_METODO_PAGO_UNICO = "PUE";
 
 const I18N = {
   es: {
+    pdfImageLayout: "Distribución en el PDF",
+    pdfImageSingle: "Una imagen por fila",
+    pdfImagePair: "Dos imágenes por fila",
+    pdfImageAlignment: "Alineación",
+    pdfImageLeft: "Izquierda",
+    pdfImageCenter: "Centrada",
+    pdfImageRight: "Derecha",
     pdfImagesHeading: "Imágenes del PDF",
     pdfImagesHelp: "Agrega imágenes JPG, PNG o WebP. Arrastra la esquina de cada imagen para ajustar su tamaño.",
     pdfImageSelect: "Seleccionar imágenes",
@@ -182,6 +189,13 @@ const I18N = {
     limitAnnual2500: "Hasta $2,500,000 anual", limitAnnual3500: "Hasta $3,500,000 anual"
   },
   en: {
+    pdfImageLayout: "PDF layout",
+    pdfImageSingle: "One image per row",
+    pdfImagePair: "Two images per row",
+    pdfImageAlignment: "Alignment",
+    pdfImageLeft: "Left",
+    pdfImageCenter: "Center",
+    pdfImageRight: "Right",
     pdfImagesHeading: "PDF images",
     pdfImagesHelp: "Add JPG, PNG or WebP images. Drag the corner of each image to resize it.",
     pdfImageSelect: "Select images",
@@ -2003,6 +2017,9 @@ function calcularDatosFinancieros(options = {}) {
 
 const pdfImageList = document.getElementById("pdfImageList");
 const pdfImageInput = document.getElementById("pdfImageInput");
+const pdfImageLayout = document.getElementById("pdfImageLayout");
+const pdfImageColumnGap = 8;
+const pdfImageAlignments = { left: 0, center: 0.5, right: 1 };
 const pdfImageMaxHeight = 150;
 const pdfImageContentWidth = 182;
 let pdfImages = [];
@@ -2038,13 +2055,18 @@ conceptosBody.addEventListener("drop", event => {
 function renderPdfImages() {
   if (!pdfImageList) return;
   pdfImageList.replaceChildren();
-  pdfImages.forEach(image => {
+  const paired = pdfImageLayout.value === "2";
+  pdfImageList.classList.toggle("lwq-pdf-images-paired", paired);
+  pdfImages.forEach((image, index) => {
+    const inPair = paired && (index % 2 === 1 || index + 1 < pdfImages.length);
+    const columnWidth = inPair ? (pdfImageContentWidth - pdfImageColumnGap) / 2 : pdfImageContentWidth;
     const card = document.createElement("article");
     card.className = "lwq-pdf-image";
     const stage = document.createElement("div");
     stage.className = "lwq-image-stage";
     const frame = document.createElement("div");
     frame.className = "lwq-image-frame";
+    frame.dataset.alignment = image.alignment;
     const preview = document.createElement("img");
     preview.src = image.src;
     preview.alt = image.title;
@@ -2056,12 +2078,12 @@ function renderPdfImages() {
     handle.title = t("pdfImageResize");
     handle.setAttribute("aria-label", handle.title);
 
-    const maxWidth = Math.min(100, (pdfImageMaxHeight / pdfImageContentWidth) * image.ratio * 100);
+    const maxWidth = Math.min(100, (pdfImageMaxHeight / columnWidth) * image.ratio * 100);
     const setWidth = width => {
       image.width = Math.max(Math.min(10, maxWidth), Math.min(maxWidth, width));
-      frame.style.width = image.width + "%";
+      frame.style.width = Math.min(maxWidth, image.width) + "%";
     };
-    setWidth(image.width);
+    frame.style.width = Math.min(maxWidth, image.width) + "%";
 
     let resize = null;
     handle.addEventListener("pointerdown", event => {
@@ -2071,7 +2093,7 @@ function renderPdfImages() {
       event.preventDefault();
       handle.focus();
       handle.setPointerCapture(event.pointerId);
-      resize = { id: event.pointerId, x: event.clientX, width: image.width, stageWidth };
+      resize = { id: event.pointerId, x: event.clientX, width: Math.min(maxWidth, image.width), stageWidth };
     });
     handle.addEventListener("pointermove", event => {
       if (resize?.id !== event.pointerId) return;
@@ -2081,12 +2103,33 @@ function renderPdfImages() {
     handle.addEventListener("keydown", event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      setWidth(image.width + (event.key === "ArrowRight" ? 5 : -5));
+      setWidth(Math.min(maxWidth, image.width) + (event.key === "ArrowRight" ? 5 : -5));
     });
 
     frame.append(preview, handle);
     stage.append(frame);
     card.append(stage);
+
+    const alignmentLabel = document.createElement("label");
+    alignmentLabel.className = "field";
+    const alignmentText = document.createElement("span");
+    alignmentText.textContent = t("pdfImageAlignment");
+    const alignmentSelect = document.createElement("select");
+    for (const [value, label] of [
+      ["left", "pdfImageLeft"], ["center", "pdfImageCenter"], ["right", "pdfImageRight"]
+    ]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = t(label);
+      alignmentSelect.append(option);
+    }
+    alignmentSelect.value = image.alignment;
+    alignmentSelect.addEventListener("change", () => {
+      image.alignment = alignmentSelect.value;
+      frame.dataset.alignment = image.alignment;
+    });
+    alignmentLabel.append(alignmentText, alignmentSelect);
+    card.append(alignmentLabel);
 
     for (const [field, key, limit] of [
       ["title", "pdfImageTitle", 120],
@@ -2121,8 +2164,9 @@ function renderPdfImages() {
   });
 }
 
-function restorePdfImages(images) {
+function restorePdfImages(images, columns) {
   pdfImageRevision++;
+  if (pdfImageLayout) pdfImageLayout.value = columns === 2 ? "2" : "1";
   pdfImages = (Array.isArray(images) ? images : [])
     .filter(image => image && /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i.test(image.src)
       && Number.isFinite(image.ratio) && image.ratio > 0 && image.ratio <= 1600
@@ -2130,12 +2174,15 @@ function restorePdfImages(images) {
     .map(image => ({
       src: image.src,
       ratio: image.ratio,
-      width: image.width,
+      width: Math.max(Math.min(10, pdfImageMaxHeight / pdfImageContentWidth * image.ratio * 100), Math.min(100, image.width)),
+      alignment: Object.hasOwn(pdfImageAlignments, image.alignment) ? image.alignment : "left",
       title: String(image.title || "").slice(0, 120),
       description: String(image.description || "").slice(0, 700)
     }));
   renderPdfImages();
 }
+
+pdfImageLayout?.addEventListener("change", renderPdfImages);
 
 pdfImageInput?.addEventListener("change", async () => {
   const files = Array.from(pdfImageInput.files);
@@ -2166,6 +2213,7 @@ pdfImageInput?.addEventListener("change", async () => {
           src: canvas.toDataURL("image/jpeg", 0.88),
           ratio: canvas.width / canvas.height,
           width: 65,
+          alignment: "left",
           title: "",
           description: ""
         });
@@ -2490,6 +2538,7 @@ function obtenerDatosFormulario() {
 
   return {
     ...getBuilderFormInfo(),
+    pdfImageColumns: pdfImageLayout?.value === "2" ? 2 : 1,
     pdfImages: pdfImages.map(image => ({ ...image })),
     resicoDistribucionEstandar: stdResicoMode(),
     standardResicoAllocation: JSON.parse(JSON.stringify(standardResicoAllocation)),
@@ -2662,7 +2711,7 @@ function cargarBorrador() {
 }
 
 function restaurarDatosCotizacion(data, exact = false) {
-  restorePdfImages(data.pdfImages);
+  restorePdfImages(data.pdfImages, data.pdfImageColumns);
   if (exact) conceptosBody.innerHTML = "";
   Object.keys(standardResicoAllocation).forEach(k => delete standardResicoAllocation[k]);
   Object.entries(data.standardResicoAllocation || {}).forEach(([key,value]) => {
@@ -3778,34 +3827,46 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
       });
     }
 
-    for (const image of data.pdfImages) {
-      const title = image.title.replace(/\s+/g, " ").trim();
-      const description = image.description.replace(/\s+/g, " ").trim();
-      const titleLines = title ? getWrappedLines(title, contentWidth, 10, "bold") : [];
-      const captionLines = description ? getWrappedLines(description, contentWidth, 9.2) : [];
-      const width = Math.min(contentWidth * image.width / 100, pdfImageMaxHeight * image.ratio);
-      const height = width / image.ratio;
-      const titleHeight = titleLines.length ? titleLines.length * 4.5 + 2 : 0;
-      const captionHeight = captionLines.length ? captionLines.length * 4.5 + 3 : 0;
-      y = ensureSpace(y, 6 + titleHeight + height + captionHeight);
-      y += 3;
-      if (titleLines.length) {
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.setTextColor(...accentBlue);
-        doc.text(titleLines, margin, y + 3.5);
-        y += titleHeight;
-      }
-      doc.addImage(image.src, "JPEG", margin, y, width, height);
-      y += height;
-      if (captionLines.length) {
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9.2);
-        doc.setTextColor(...darkText);
-        doc.text(captionLines, margin, y + 5);
-        y += captionHeight;
-      }
-      y += 3;
+    for (let index = 0; index < data.pdfImages.length; index += data.pdfImageColumns) {
+      const images = data.pdfImages.slice(index, index + data.pdfImageColumns);
+      const columnWidth = images.length === 2 ? (contentWidth - pdfImageColumnGap) / 2 : contentWidth;
+      const row = images.map(image => {
+        const title = image.title.replace(/\s+/g, " ").trim();
+        const caption = image.description.replace(/\s+/g, " ").trim();
+        const titleLines = title ? getWrappedLines(title, columnWidth, 10, "bold") : [];
+        const captionLines = caption ? getWrappedLines(caption, columnWidth, 9.2) : [];
+        const titleHeight = titleLines.length ? titleLines.length * 4.5 + 2 : 0;
+        const captionHeight = captionLines.length ? captionLines.length * 4.5 + 3 : 0;
+        const availableHeight = usablePageBottom - 20 - 6 - titleHeight - captionHeight;
+        const height = Math.min(columnWidth * image.width / 100 / image.ratio, pdfImageMaxHeight, availableHeight);
+        return { image, height, width: height * image.ratio, titleLines, captionLines, titleHeight, captionHeight };
+      });
+
+      const rowHeight = Math.max(...row.map(item => item.titleHeight + item.height + item.captionHeight)) + 6;
+      y = ensureSpace(y, rowHeight);
+      row.forEach(({ image, height, width, titleLines, captionLines, titleHeight }, column) => {
+        const x = margin + column * (columnWidth + pdfImageColumnGap);
+        const alignment = pdfImageAlignments[image.alignment];
+        const imageX = x + (columnWidth - width) * alignment;
+        const textX = x + columnWidth * alignment;
+        const textOptions = { align: image.alignment };
+        const imageY = y + 3 + titleHeight;
+
+        if (titleLines.length) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setTextColor(...accentBlue);
+          doc.text(titleLines, textX, y + 6.5, textOptions);
+        }
+        doc.addImage(image.src, "JPEG", imageX, imageY, width, height);
+        if (captionLines.length) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.2);
+          doc.setTextColor(...darkText);
+          doc.text(captionLines, textX, imageY + height + 5, textOptions);
+        }
+      });
+      y += rowHeight;
     }
 
     addFooterToAllPages();
