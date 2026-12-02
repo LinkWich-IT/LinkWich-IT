@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LinkWich-IT | Cotizador Profesional</title>
-  <link rel="stylesheet" href="style.css?v=20261121-panel-responsive-v7" />
+  <link rel="stylesheet" href="style.css?v=20261202-images-order" />
 
   <style>
     .field-help {
@@ -347,6 +347,7 @@
         </div>
 
         <p class="field-help lwq-standard-only-field lwq-supplier-help" data-i18n="supplierPricingHelp">Uso interno: captura el costo unitario sin IVA, el IVA del mayorista (0–100%) y la ganancia sobre el costo con IVA. La venta base se calcula antes de descuentos, RESICO e IVA al cliente. El Excel editable conserva estas columnas y permite restaurarlas. El PDF y el Excel de formato anterior no incluyen los costos del mayorista.</p>
+        <p class="field-help" data-i18n="moveConceptHelp">Arrastra el número para mover el concepto. Con el teclado, usa las flechas arriba y abajo.</p>
         <div class="table-wrap lwq-concepts-scroll" tabindex="0" role="region" aria-labelledby="lwqConceptsHeading">
           <table id="tablaConceptos">
             <thead>
@@ -368,6 +369,19 @@
             <tbody id="conceptosBody"></tbody>
           </table>
         </div>
+      </section>
+
+      <section class="card" aria-labelledby="pdfImagesHeading">
+        <div class="card-header">
+          <h3 id="pdfImagesHeading" data-i18n="pdfImagesHeading">Imágenes del PDF</h3>
+        </div>
+        <p id="pdfImagesHelp" class="field-help" data-i18n="pdfImagesHelp">Agrega imágenes JPG, PNG o WebP. Arrastra la esquina de cada imagen para ajustar su tamaño.</p>
+        <label class="field lwq-image-upload">
+          <span data-i18n="pdfImageSelect">Seleccionar imágenes</span>
+          <input id="pdfImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="pdfImagesHelp">
+        </label>
+        <p id="pdfImageStatus" class="field-help" role="status"></p>
+        <div id="pdfImageList"></div>
       </section>
 
       <section class="card">
@@ -638,7 +652,7 @@
           render();
         })();
         var script = document.createElement("script");
-        script.src = "script.js?v=20261127-excel-editable-v1";
+        script.src = "script.js?v=20261202-images-order";
         document.body.appendChild(script);
         return;
       }
