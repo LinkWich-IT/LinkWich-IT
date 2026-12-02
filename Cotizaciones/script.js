@@ -11,6 +11,15 @@ const DEFAULT_METODO_PAGO_UNICO = "PUE";
 
 const I18N = {
   es: {
+    pdfImagesHeading: "Imágenes del PDF",
+    pdfImagesHelp: "Agrega imágenes JPG, PNG o WebP. Arrastra la esquina de cada imagen para ajustar su tamaño.",
+    pdfImageSelect: "Seleccionar imágenes",
+    pdfImageTitle: "Título (opcional)",
+    pdfImageDescription: "Descripción (opcional)",
+    pdfImageResize: "Ajustar tamaño arrastrando o con las flechas izquierda y derecha",
+    pdfImageLoadError: "No se pudieron cargar {n} imágenes.",
+    moveConceptHelp: "Arrastra el número para mover el concepto. Con el teclado, usa las flechas arriba y abajo.",
+    draftStorageError: "No se pudo guardar el borrador. Si agregaste muchas imágenes, retira algunas e inténtalo de nuevo.",
     supplierCost: "Costo unitario sin IVA", supplierVat: "IVA mayorista (%)", profitMarkup: "Ganancia (%)",
     salesUnitPreview: "Venta base: {amount}", supplierPricingHelp: "Uso interno: captura el costo unitario sin IVA, el IVA del mayorista (0–100%) y la ganancia sobre el costo con IVA. La venta base se calcula antes de descuentos, RESICO e IVA al cliente. El Excel editable conserva estas columnas y permite restaurarlas. El PDF y el Excel de formato anterior no incluyen los costos del mayorista.",
     supplierPricingInvalid: "Revisa IVA mayorista y ganancia en los conceptos #{rows}. El IVA debe estar entre 0 y 100% y la ganancia debe ser un porcentaje no negativo y finito.",
@@ -173,6 +182,15 @@ const I18N = {
     limitAnnual2500: "Hasta $2,500,000 anual", limitAnnual3500: "Hasta $3,500,000 anual"
   },
   en: {
+    pdfImagesHeading: "PDF images",
+    pdfImagesHelp: "Add JPG, PNG or WebP images. Drag the corner of each image to resize it.",
+    pdfImageSelect: "Select images",
+    pdfImageTitle: "Title (optional)",
+    pdfImageDescription: "Description (optional)",
+    pdfImageResize: "Resize by dragging or using the left and right arrow keys",
+    pdfImageLoadError: "{n} images could not be loaded.",
+    moveConceptHelp: "Drag the number to move the item. With the keyboard, use the up and down arrow keys.",
+    draftStorageError: "Could not save the draft. If you added many images, remove some and try again.",
     supplierCost: "Unit cost excl. VAT", supplierVat: "Supplier VAT (%)", profitMarkup: "Markup (%)",
     salesUnitPreview: "Base selling price: {amount}", supplierPricingHelp: "Internal use: enter the unit cost excluding VAT, supplier VAT (0–100%), and markup on cost including VAT. The base selling price is calculated before discounts, RESICO and customer VAT. Editable Excel preserves these columns for restoration. PDF and legacy Excel exclude supplier costs.",
     supplierPricingInvalid: "Check supplier VAT and markup in items #{rows}. VAT must be between 0 and 100%; markup must be a finite, non-negative percentage.",
@@ -387,6 +405,7 @@ function translateUntouchedDefault(id, key, oldLanguage, newLanguage) {
 }
 
 function refreshDynamicTranslations() {
+  renderPdfImages();
   document.querySelectorAll("#conceptosBody .concepto").forEach(input => {
     input.placeholder = t("descriptionPlaceholder");
   });
@@ -1807,7 +1826,10 @@ function calcularDatosFinancieros(options = {}) {
 
   if (actualizarUI) {
     rows.forEach((row, index) => {
-      row.querySelector(".row-number").textContent = index + 1;
+      const moveButton = row.querySelector(".row-number");
+      moveButton.textContent = "⠿ " + (index + 1);
+      moveButton.title = t("moveConceptHelp");
+      moveButton.setAttribute("aria-label", t("itemN", { n: index + 1 }) + ". " + moveButton.title);
       row.querySelector(".importe-cell").textContent = formatMoney(conceptosBase[index]?.importe || 0);
     });
   }
@@ -1979,6 +2001,189 @@ function calcularDatosFinancieros(options = {}) {
   };
 }
 
+const pdfImageList = document.getElementById("pdfImageList");
+const pdfImageInput = document.getElementById("pdfImageInput");
+const pdfImageMaxHeight = 150;
+const pdfImageContentWidth = 182;
+let pdfImages = [];
+let pdfImageRevision = 0;
+let draggedConceptRow = null;
+
+function moveConceptRow(row, target, after) {
+  if (!target || row === target) return;
+  const selectedRow = conceptosBody.rows[getSelectedResicoConceptIndex(conceptosBody.rows.length)];
+  const destination = after ? target.nextElementSibling : target;
+  if (destination === row || row.nextElementSibling === destination) return;
+  conceptosBody.insertBefore(row, destination);
+  const selector = document.getElementById("resicoConceptoIndex");
+  if (selector && selectedRow) selector.value = String(selectedRow.sectionRowIndex);
+  renderBuilderAllocationTable();
+  recalcularTodo();
+}
+
+conceptosBody.addEventListener("dragover", event => {
+  if (!draggedConceptRow || !event.target.closest("tr")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+});
+
+conceptosBody.addEventListener("drop", event => {
+  const target = event.target.closest("tr");
+  if (!draggedConceptRow || !target) return;
+  event.preventDefault();
+  const bounds = target.getBoundingClientRect();
+  moveConceptRow(draggedConceptRow, target, event.clientY > bounds.top + bounds.height / 2);
+});
+
+function renderPdfImages() {
+  if (!pdfImageList) return;
+  pdfImageList.replaceChildren();
+  pdfImages.forEach(image => {
+    const card = document.createElement("article");
+    card.className = "lwq-pdf-image";
+    const stage = document.createElement("div");
+    stage.className = "lwq-image-stage";
+    const frame = document.createElement("div");
+    frame.className = "lwq-image-frame";
+    const preview = document.createElement("img");
+    preview.src = image.src;
+    preview.alt = image.title;
+    preview.draggable = false;
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "lwq-image-resize";
+    handle.textContent = "↘";
+    handle.title = t("pdfImageResize");
+    handle.setAttribute("aria-label", handle.title);
+
+    const maxWidth = Math.min(100, (pdfImageMaxHeight / pdfImageContentWidth) * image.ratio * 100);
+    const setWidth = width => {
+      image.width = Math.max(Math.min(10, maxWidth), Math.min(maxWidth, width));
+      frame.style.width = image.width + "%";
+    };
+    setWidth(image.width);
+
+    let resize = null;
+    handle.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || resize) return;
+      const stageWidth = stage.getBoundingClientRect().width;
+      if (!stageWidth) return;
+      event.preventDefault();
+      handle.focus();
+      handle.setPointerCapture(event.pointerId);
+      resize = { id: event.pointerId, x: event.clientX, width: image.width, stageWidth };
+    });
+    handle.addEventListener("pointermove", event => {
+      if (resize?.id !== event.pointerId) return;
+      setWidth(resize.width + 100 * (event.clientX - resize.x) / resize.stageWidth);
+    });
+    handle.addEventListener("lostpointercapture", () => { resize = null; });
+    handle.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      setWidth(image.width + (event.key === "ArrowRight" ? 5 : -5));
+    });
+
+    frame.append(preview, handle);
+    stage.append(frame);
+    card.append(stage);
+
+    for (const [field, key, limit] of [
+      ["title", "pdfImageTitle", 120],
+      ["description", "pdfImageDescription", 700]
+    ]) {
+      const label = document.createElement("label");
+      label.className = "field";
+      const name = document.createElement("span");
+      name.textContent = t(key);
+      const input = document.createElement(field === "title" ? "input" : "textarea");
+      input.maxLength = limit;
+      if (field === "description") input.rows = 2;
+      input.value = image[field];
+      input.addEventListener("input", () => {
+        image[field] = input.value;
+        if (field === "title") preview.alt = image.title;
+      });
+      label.append(name, input);
+      card.append(label);
+    }
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn-delete";
+    remove.textContent = t("delete");
+    remove.addEventListener("click", () => {
+      pdfImages = pdfImages.filter(item => item !== image);
+      renderPdfImages();
+    });
+    card.append(remove);
+    pdfImageList.append(card);
+  });
+}
+
+function restorePdfImages(images) {
+  pdfImageRevision++;
+  pdfImages = (Array.isArray(images) ? images : [])
+    .filter(image => image && /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i.test(image.src)
+      && Number.isFinite(image.ratio) && image.ratio > 0 && image.ratio <= 1600
+      && Number.isFinite(image.width))
+    .map(image => ({
+      src: image.src,
+      ratio: image.ratio,
+      width: image.width,
+      title: String(image.title || "").slice(0, 120),
+      description: String(image.description || "").slice(0, 700)
+    }));
+  renderPdfImages();
+}
+
+pdfImageInput?.addEventListener("change", async () => {
+  const files = Array.from(pdfImageInput.files);
+  const revision = pdfImageRevision;
+  const status = document.getElementById("pdfImageStatus");
+  pdfImageInput.value = "";
+  pdfImageInput.disabled = true;
+  status.textContent = "";
+  let failed = 0;
+  try {
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      try {
+        if (!/^image\/(?:jpeg|png|webp)$/i.test(file.type)) throw new Error("Unsupported image");
+        const source = new Image();
+        source.src = url;
+        await source.decode();
+        if (revision !== pdfImageRevision) break;
+        const scale = Math.min(1, 1600 / Math.max(source.naturalWidth, source.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        pdfImages.push({
+          src: canvas.toDataURL("image/jpeg", 0.88),
+          ratio: canvas.width / canvas.height,
+          width: 65,
+          title: "",
+          description: ""
+        });
+      } catch {
+        failed++;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    if (revision === pdfImageRevision) {
+      renderPdfImages();
+      if (failed) status.textContent = t("pdfImageLoadError", { n: failed });
+    }
+  } finally {
+    pdfImageInput.disabled = false;
+  }
+});
+
 function crearFila(data = {}) {
   const tr = document.createElement("tr");
   let rowId = String(data.rowId || `lwq-row-${nextBuilderRowId++}`);
@@ -2001,7 +2206,7 @@ function crearFila(data = {}) {
   const descuentoVisible = formatPercent(descuentoPreciso);
 
   tr.innerHTML = `
-    <td class="row-number"></td>
+    <td><button type="button" class="row-number lwq-row-move" draggable="true"></button></td>
     <td class="lwq-construction-only-cell"><input class="concept-input partida" type="text" maxlength="40" placeholder="7000"></td>
     <td>
       <input class="concept-input concepto" type="text" placeholder="${t("descriptionPlaceholder")}">
@@ -2038,6 +2243,25 @@ function crearFila(data = {}) {
 
   // El precio base MXN es independiente del valor visual y se conserva
   // completo incluso si la vista USD muestra solo ocho decimales.
+  const moveButton = tr.querySelector(".lwq-row-move");
+  moveButton.addEventListener("dragstart", event => {
+    draggedConceptRow = tr;
+    tr.classList.add("lwq-row-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", tr.dataset.rowId);
+  });
+  moveButton.addEventListener("dragend", () => {
+    draggedConceptRow = null;
+    tr.classList.remove("lwq-row-dragging");
+  });
+  moveButton.addEventListener("keydown", event => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const down = event.key === "ArrowDown";
+    moveConceptRow(tr, down ? tr.nextElementSibling : tr.previousElementSibling, down);
+    moveButton.focus();
+  });
+
   const precioInput = tr.querySelector(".precio");
   const precioMXNGuardado = Number(data.precioMXN);
   const tienePrecioGuardado = data.precioMXN !== undefined && data.precioMXN !== null &&
@@ -2266,6 +2490,7 @@ function obtenerDatosFormulario() {
 
   return {
     ...getBuilderFormInfo(),
+    pdfImages: pdfImages.map(image => ({ ...image })),
     resicoDistribucionEstandar: stdResicoMode(),
     standardResicoAllocation: JSON.parse(JSON.stringify(standardResicoAllocation)),
     empresa: document.getElementById("empresa").value,
@@ -2360,6 +2585,7 @@ function obtenerDatosFormulario() {
 }
 
 function limpiarFormulario() {
+  restorePdfImages();
   const currentMode = isConstructionMode() ? "constructora" : "normal";
   const ids = [
     "cliente", "contacto", "correoCliente", "telefonoCliente",
@@ -2414,7 +2640,13 @@ function guardarBorrador() {
     conceptos: data.conceptosBase.map(item => ({...item, precio: item.costoUnitario ?? item.precio}))
   };
 
-  localStorage.setItem(getBuilderDraftKey(), JSON.stringify(borrador));
+  try {
+    localStorage.setItem(getBuilderDraftKey(), JSON.stringify(borrador));
+  } catch (error) {
+    console.error(error);
+    alert(t("draftStorageError"));
+    return;
+  }
   alert(t("draftSaved"));
 }
 
@@ -2430,6 +2662,7 @@ function cargarBorrador() {
 }
 
 function restaurarDatosCotizacion(data, exact = false) {
+  restorePdfImages(data.pdfImages);
   if (exact) conceptosBody.innerHTML = "";
   Object.keys(standardResicoAllocation).forEach(k => delete standardResicoAllocation[k]);
   Object.entries(data.standardResicoAllocation || {}).forEach(([key,value]) => {
@@ -3543,6 +3776,36 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
         y: y,
         width: contentWidth
       });
+    }
+
+    for (const image of data.pdfImages) {
+      const title = image.title.replace(/\s+/g, " ").trim();
+      const description = image.description.replace(/\s+/g, " ").trim();
+      const titleLines = title ? getWrappedLines(title, contentWidth, 10, "bold") : [];
+      const captionLines = description ? getWrappedLines(description, contentWidth, 9.2) : [];
+      const width = Math.min(contentWidth * image.width / 100, pdfImageMaxHeight * image.ratio);
+      const height = width / image.ratio;
+      const titleHeight = titleLines.length ? titleLines.length * 4.5 + 2 : 0;
+      const captionHeight = captionLines.length ? captionLines.length * 4.5 + 3 : 0;
+      y = ensureSpace(y, 6 + titleHeight + height + captionHeight);
+      y += 3;
+      if (titleLines.length) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(...accentBlue);
+        doc.text(titleLines, margin, y + 3.5);
+        y += titleHeight;
+      }
+      doc.addImage(image.src, "JPEG", margin, y, width, height);
+      y += height;
+      if (captionLines.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.2);
+        doc.setTextColor(...darkText);
+        doc.text(captionLines, margin, y + 5);
+        y += captionHeight;
+      }
+      y += 3;
     }
 
     addFooterToAllPages();
