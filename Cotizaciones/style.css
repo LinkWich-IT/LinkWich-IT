@@ -1443,3 +1443,24 @@ body.lwq-mode-construction .lwq-standard-price-label { display: none; }
   cursor: nwse-resize;
   touch-action: none;
 }
+
+.lwq-image-frame[data-alignment="center"] {
+  margin-inline: auto;
+}
+
+.lwq-image-frame[data-alignment="right"] {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 760px) {
+  #pdfImageList.lwq-pdf-images-paired {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    align-items: start;
+  }
+
+  .lwq-pdf-images-paired > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
