@@ -44,7 +44,7 @@ const I18N = {
     selectAllResico: "Marcar todas para RESICO", selectAllIndirects: "Marcar todas para indirectos",
     clearAllocations: "Limpiar asignaciones", applyResico: "RESICO", resicoShare: "% RESICO",
     applyIndirect: "Indirectos", indirectShare: "% Indirectos", amountIntegrated: "Incremento estimado",
-    exportInternal: "Exportar Excel de control interno", privateExportNote: "El Excel editable es de uso interno; el PDF y el Excel de formato anterior de obra no muestran el detalle de prorrateos.",
+    exportInternal: "Exportar Excel de control interno", privateExportNote: "El Excel editable es de uso interno y conserva los datos de la cotización, incluidas las imágenes del PDF y sus ajustes.",
     allocationZeroDiscount: "No se pueden integrar cargos con 100% de descuento general. Ajusta el descuento antes de exportar.",
     allocationReady: "Correcto", allocationUnselected: "Selecciona al menos una partida para {cargo}.",
     allocationIncorrect: "Los porcentajes de {cargo} deben sumar 100%. Actualmente suman {sum}%.",
@@ -221,7 +221,7 @@ const I18N = {
     selectAllResico: "Select all for RESICO", selectAllIndirects: "Select all for overhead", clearAllocations: "Clear selections",
     applyResico: "RESICO", resicoShare: "% RESICO", applyIndirect: "Overhead", indirectShare: "% overhead",
     amountIntegrated: "Estimated addition", exportInternal: "Export internal-control Excel",
-    privateExportNote: "Editable Excel is for internal use; PDF and legacy construction Excel omit allocation details.",
+    privateExportNote: "Editable Excel is for internal use and preserves quote data, including PDF images and their settings.",
     allocationZeroDiscount: "Charges cannot be included with a 100% general discount. Adjust the discount before exporting.",
     allocationReady: "Ready", allocationUnselected: "Choose at least one item for {cargo}.",
     allocationIncorrect: "{cargo} percentages must add up to 100%. Current total: {sum}%.",
@@ -2164,13 +2164,18 @@ function renderPdfImages() {
   });
 }
 
+function isValidPdfImage(image) {
+  return image && typeof image.src === "string"
+    && /^data:image\/(?:jpeg|png);base64,[a-z0-9+/]+={0,2}$/i.test(image.src)
+    && Number.isFinite(image.ratio) && image.ratio > 0 && image.ratio <= 1600
+    && Number.isFinite(image.width);
+}
+
 function restorePdfImages(images, columns) {
   pdfImageRevision++;
   if (pdfImageLayout) pdfImageLayout.value = columns === 2 ? "2" : "1";
   pdfImages = (Array.isArray(images) ? images : [])
-    .filter(image => image && /^data:image\/(?:jpeg|png);base64,[a-z0-9+/=]+$/i.test(image.src)
-      && Number.isFinite(image.ratio) && image.ratio > 0 && image.ratio <= 1600
-      && Number.isFinite(image.width))
+    .filter(isValidPdfImage)
     .map(image => ({
       src: image.src,
       ratio: image.ratio,
@@ -2875,6 +2880,7 @@ function setFieldIfExists(id, value, options = {}) {
 // solo los archivos marcados como internos contienen datos privados y restaurables.
 const LWQ_EXCEL_BACKUP_SHEET = "LWQ Datos editables";
 const LWQ_EXCEL_BACKUP_VERSION = "LWQ_QUOTE_V1";
+const LWQ_EXCEL_IMAGE_FIELD = "pdfImageSettings";
 const LWQ_EXCEL_FIELDS = [
   "modoCotizador", "catalogoReferencia", "indirectoBase", "indirectoBaseMXN", "indirectoPorcentaje",
   "metodoResicoDistribucion", "metodoIndirectosDistribucion", "resicoDistribucionEstandar", "resicoConceptoIndex",
@@ -2917,9 +2923,18 @@ function agregarColumnasExcelEditable(items, data) {
 }
 function agregarDatosExcelEditable(wb, data) {
   const rows = [[LWQ_EXCEL_BACKUP_VERSION, "INTERNO / INTERNAL — NO COMPARTIR / DO NOT SHARE"], ["Campo / Field", "Parte / Part", "Valor JSON / JSON value"]];
-  for (const key of LWQ_EXCEL_FIELDS) {
-    const raw = JSON.stringify((key === "idiomaPDF" ? document.getElementById("idiomaPDF")?.value : data[key]) ?? null);
-    for (let i=0; i<raw.length; i+=30000) rows.push([key, i/30000, raw.slice(i,i+30000)]);
+  const fields = LWQ_EXCEL_FIELDS.map(key => [
+    key, key === "idiomaPDF" ? document.getElementById("idiomaPDF")?.value : data[key]
+  ]);
+  fields.push([LWQ_EXCEL_IMAGE_FIELD, { columns: data.pdfImageColumns, images: data.pdfImages }]);
+  for (const [key, value] of fields) {
+    // Excel limita la longitud de cada celda. Un carácter Unicode puede ocupar dos unidades UTF-16.
+    const raw = JSON.stringify(value ?? null).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, character =>
+      character.split("").map(unit => "\\u" + unit.charCodeAt(0).toString(16)).join("")
+    );
+    for (let offset = 0; offset < raw.length; offset += 30000) {
+      rows.push([key, offset / 30000, raw.slice(offset, offset + 30000)]);
+    }
   }
   const sheet = XLSX.utils.aoa_to_sheet(rows);
   sheet["!cols"] = [{wch:38},{wch:15},{wch:85}];
@@ -2930,14 +2945,27 @@ function leerExcelEditable(workbook, metadata, itemsSheet) {
   if (rows[0]?.[0] !== LWQ_EXCEL_BACKUP_VERSION || !itemsSheet) throw new Error("Formato de respaldo LWQ inválido.");
   const parts = Object.create(null);
   for (const [key, index, value] of rows.slice(2)) {
-    if (!LWQ_EXCEL_FIELDS.includes(key)) continue;
+    if (key !== LWQ_EXCEL_IMAGE_FIELD && !LWQ_EXCEL_FIELDS.includes(key)) continue;
     if (!Number.isInteger(Number(index)) || Number(index)<0 || Number(index)>10000) throw new Error("Parte de respaldo inválida.");
     (parts[key] ||= [])[Number(index)] = String(value);
   }
   const data = {};
-  for (const key of LWQ_EXCEL_FIELDS) {
+  // Los respaldos anteriores usan la misma versión y pueden omitir las imágenes.
+  const fields = parts[LWQ_EXCEL_IMAGE_FIELD]
+    ? [...LWQ_EXCEL_FIELDS, LWQ_EXCEL_IMAGE_FIELD]
+    : LWQ_EXCEL_FIELDS;
+  for (const key of fields) {
     if (!parts[key] || parts[key].filter(x => x !== undefined).length !== parts[key].length) throw new Error(`Falta campo ${key}.`);
     data[key] = JSON.parse(parts[key].join(""));
+  }
+  if (parts[LWQ_EXCEL_IMAGE_FIELD]) {
+    const settings = data[LWQ_EXCEL_IMAGE_FIELD];
+    if (!settings || ![1, 2].includes(settings.columns) || !Array.isArray(settings.images)
+      || !settings.images.every(isValidPdfImage)) {
+      throw new Error("Datos de imágenes del PDF inválidos.");
+    }
+    data.pdfImages = settings.images;
+    data.pdfImageColumns = settings.columns;
   }
   if (!["normal","constructora"].includes(data.modoCotizador) || !["MXN","USD"].includes(data.moneda) ||
       (data.moneda === "USD" && !fxRateValida(data.tipoCambioMXN))) throw new Error("Moneda o modalidad inválida.");
