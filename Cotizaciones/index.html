@@ -337,7 +337,7 @@
         </div>
         <div id="distribucionAviso" class="lwq-allocation-warning" role="status" aria-live="polite"></div>
         <button id="btnExcelInterno" class="btn btn-info lwq-internal-export" type="button" data-i18n="exportInternal">Exportar Excel de control interno</button>
-        <small class="field-help" data-i18n="privateExportNote">El Excel editable es de uso interno; el PDF y el Excel de formato anterior de obra no muestran el detalle de prorrateos.</small>
+        <small class="field-help" data-i18n="privateExportNote">El Excel editable es de uso interno y conserva los datos de la cotización, incluidas las imágenes del PDF y sus ajustes.</small>
       </section>
 
       <section class="card">
@@ -659,7 +659,7 @@
           render();
         })();
         var script = document.createElement("script");
-        script.src = "script.js?v=20261202-images-layout";
+        script.src = "script.js?v=20261203-excel-images";
         document.body.appendChild(script);
         return;
       }
