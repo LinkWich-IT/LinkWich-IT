@@ -1212,7 +1212,7 @@ body.lwq-mode-construction input.concepto { display: none; }
 body.lwq-mode-construction .lwq-construction-hide { display: none !important; }
 body.lwq-mode-construction #tablaConceptos { min-width: 1200px; }
 body.lwq-mode-construction #tablaConceptos .partida { min-width: 70px; }
-body.lwq-mode-construction #tablaConceptos .unidad { min-width: 78px; }
+#tablaConceptos .unidad { min-width: 126px; }
 body.lwq-mode-construction #tablaConceptos .concepto-larga { resize: vertical; min-height: 75px; width: 100%; }
 body.lwq-mode-construction #tablaConceptos tbody td:nth-child(3) { min-width: 300px; }
 .lwq-quote-mode-field { min-width: 170px; }
