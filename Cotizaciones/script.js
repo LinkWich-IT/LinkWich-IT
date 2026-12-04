@@ -11,6 +11,18 @@ const DEFAULT_METODO_PAGO_UNICO = "PUE";
 
 const I18N = {
   es: {
+    unitPiece: "Pieza",
+    unitMeter: "Metro",
+    unitLinearMeter: "Metro lineal",
+    unitLot: "Lote",
+    unitSet: "Juego",
+    unitService: "Servicio",
+    unitKilogram: "Kilogramo",
+    unitOther: "Otro",
+    unitHour: "Hora",
+    unitDay: "Día",
+    unitArea: "Metro cuadrado",
+    unitVolume: "Metro cúbico",
     pdfImageLayout: "Distribución en el PDF",
     pdfImageSingle: "Una imagen por fila",
     pdfImagePair: "Dos imágenes por fila",
@@ -189,6 +201,18 @@ const I18N = {
     limitAnnual2500: "Hasta $2,500,000 anual", limitAnnual3500: "Hasta $3,500,000 anual"
   },
   en: {
+    unitPiece: "Piece",
+    unitMeter: "Meter",
+    unitLinearMeter: "Linear meter",
+    unitLot: "Lot",
+    unitSet: "Set",
+    unitService: "Service",
+    unitKilogram: "Kilogram",
+    unitOther: "Other",
+    unitHour: "Hour",
+    unitDay: "Day",
+    unitArea: "Square meter",
+    unitVolume: "Cubic meter",
     pdfImageLayout: "PDF layout",
     pdfImageSingle: "One image per row",
     pdfImagePair: "Two images per row",
@@ -420,6 +444,12 @@ function translateUntouchedDefault(id, key, oldLanguage, newLanguage) {
 
 function refreshDynamicTranslations() {
   renderPdfImages();
+  document.querySelectorAll("#conceptosBody .unidad").forEach(select => {
+    select.setAttribute("aria-label", t("unit"));
+    for (const option of select.options) {
+      if (Object.hasOwn(QUOTE_UNITS, option.value)) option.textContent = t(QUOTE_UNITS[option.value]);
+    }
+  });
   document.querySelectorAll("#conceptosBody .concepto").forEach(input => {
     input.placeholder = t("descriptionPlaceholder");
   });
@@ -1165,6 +1195,13 @@ function initBuilderMode() {
 }
 
 const conceptosBody = document.getElementById("conceptosBody");
+
+const QUOTE_UNITS = {
+  PZA: "unitPiece", M: "unitMeter", ML: "unitLinearMeter", LOTE: "unitLot",
+  JGO: "unitSet", SERV: "unitService", KG: "unitKilogram", H: "unitHour",
+  DIA: "unitDay", M2: "unitArea", M3: "unitVolume", OTRO: "unitOther"
+};
+
 
 const btnAgregarFila = document.getElementById("btnAgregarFila");
 const btnAgregarFilaTop = document.getElementById("btnAgregarFilaTop");
@@ -2265,7 +2302,7 @@ function crearFila(data = {}) {
       <input class="concept-input concepto" type="text" placeholder="${t("descriptionPlaceholder")}">
       <textarea class="concept-input concepto-larga lwq-construction-only-cell" rows="3" placeholder="${t("descriptionPlaceholder")}"></textarea>
     </td>
-    <td class="lwq-construction-only-cell"><select class="concept-input unidad"><option value="PZA">PZA</option><option value="M">M</option><option value="ML">ML</option><option value="LOTE">LOTE</option><option value="JGO">JGO</option><option value="SERV">SERV</option><option value="KG">KG</option><option value="OTRO">OTRO</option></select></td>
+    <td><select class="concept-input unidad" aria-label="${t("unit")}"></select></td>
     <td>
       <input class="concept-input cantidad" type="number" min="0" step="0.01" value="${data.cantidad ?? 1}">
     </td>
@@ -2332,8 +2369,15 @@ function crearFila(data = {}) {
   tr.querySelector(".concepto").value = String(data.concepto || "");
   tr.querySelector(".concepto-larga").value = String(data.concepto || "");
   tr.querySelector(".partida").value = String(data.partida || "");
-  tr.querySelector(".unidad").value = String(data.unidad || "PZA").toUpperCase();
-  if (!tr.querySelector(".unidad").value) tr.querySelector(".unidad").value = "PZA";
+  const unidadInput = tr.querySelector(".unidad");
+  const unidadOriginal = String(data.unidad ?? "").trim();
+  const unidad = Object.hasOwn(QUOTE_UNITS, unidadOriginal.toUpperCase())
+    ? unidadOriginal.toUpperCase() : (unidadOriginal || "PZA");
+  for (const [code, label] of Object.entries(QUOTE_UNITS)) {
+    unidadInput.add(new Option(t(label), code));
+  }
+  if (!Object.hasOwn(QUOTE_UNITS, unidad)) unidadInput.add(new Option(unidad, unidad));
+  unidadInput.value = unidad;
   const standardConceptInput = tr.querySelector(".concepto");
   const builderConceptInput = tr.querySelector(".concepto-larga");
   standardConceptInput.addEventListener("input", () => {
@@ -2501,6 +2545,7 @@ function aplicarPrellenadoCotizadorProfesional(payload) {
 
   conceptos.forEach(item => crearFila({
     concepto: String(item.concepto || ""),
+    unidad: item.unidad,
     cantidad: Number.isFinite(Number(item.cantidad)) ? Number(item.cantidad) : 1,
     precio: Number.isFinite(Number(item.precio))
       ? fxRound(fxConvertNumber(Number(item.precio), monedaOrigenPrefill, quoteCurrency), 8) : 0,
@@ -2901,7 +2946,7 @@ function agregarColumnasExcelEditable(items, data) {
     const selected = isBuilder ? !!builder.resico : data.resicoDistribucionEstandar === "unico"
       ? i === data.resicoConceptoIndex : !!std.selected;
     return {...item,
-      Partida: base.partida, Unidad: base.unidad,
+      Partida: base.partida,
       Costo_Unitario_Sin_IVA: base.costoUnitario,
       IVA_Mayorista_Porcentaje: base.ivaMayorista,
       Ganancia_Porcentaje: base.gananciaPct,
@@ -3771,14 +3816,14 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
     const tableData = data.conceptos.map(item => isBuilderPdf
       ? [item.partida || item.no, item.concepto || "-", item.cantidad, item.unidad || "PZA",
         formatUnitMoney(item.precio, item.cantidad, item.descuento), `${formatPercent(item.descuento)}%`, formatMoney(item.importe)]
-      : [item.no, item.concepto || "-", item.cantidad,
+      : [item.no, item.concepto || "-", item.cantidad, item.unidad || "PZA",
         formatUnitMoney(item.precio, item.cantidad, item.descuento), `${formatPercent(item.descuento)}%`, formatMoney(item.importe)]);
 
     doc.autoTable({
       startY: y,
       head: [isBuilderPdf
         ? [t("catalogItem"), t("item"), t("quantity"), t("constructionPdfUnit"), t("unitPrice"), t("discountShortPct"), t("amount")]
-        : ["#", t("item"), t("quantity"), t("unitPrice"), t("discountShortPct"), t("amount")]],
+        : ["#", t("item"), t("quantity"), t("constructionPdfUnit"), t("unitPrice"), t("discountShortPct"), t("amount")]],
       body: tableData,
       theme: "grid",
       margin: { left: margin, right: margin, bottom: footerHeight + 4 },
@@ -3803,17 +3848,18 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
         0: { halign: "center", cellWidth: 15 },
         1: { cellWidth: 68 },
         2: { halign: "center", cellWidth: 14 },
-        3: { halign: "center", cellWidth: 14 },
+        3: { halign: "center", cellWidth: 14, cellPadding: { top: 3, right: 1, bottom: 3, left: 1 } },
         4: { halign: "right", cellWidth: 25 },
         5: { halign: "center", cellWidth: 17 },
         6: { halign: "right", cellWidth: 29 }
       } : {
         0: { halign: "center", cellWidth: 10 },
-        1: { cellWidth: 82 },
+        1: { cellWidth: 68 },
         2: { halign: "center", cellWidth: 18 },
-        3: { halign: "right", cellWidth: 26 },
-        4: { halign: "center", cellWidth: 18 },
-        5: { halign: "right", cellWidth: 28 }
+        3: { halign: "center", cellWidth: 14, cellPadding: { top: 3, right: 1, bottom: 3, left: 1 } },
+        4: { halign: "right", cellWidth: 26 },
+        5: { halign: "center", cellWidth: 18 },
+        6: { halign: "right", cellWidth: 28 }
       },
       didDrawPage: function () {}
     });
@@ -4044,6 +4090,7 @@ function exportarExcel(internalControl = false) {
     No: item.no,
     Item: item.concepto,
     Quantity: item.cantidad,
+    Unit: item.unidad,
     Unit_Price: item.precio,
     Discount_Percentage: item.descuento,
     Amount: item.importe
@@ -4051,6 +4098,7 @@ function exportarExcel(internalControl = false) {
     No: item.no,
     Concepto: item.concepto,
     Cantidad: item.cantidad,
+    Unidad: item.unidad,
     Precio_Unitario: item.precio,
     Descuento_Porcentaje: item.descuento,
     Importe: item.importe
