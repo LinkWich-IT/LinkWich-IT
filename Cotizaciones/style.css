@@ -674,7 +674,8 @@ tbody tr:hover {
    Evita que las opciones se vean blancas sobre fondo blanco
    ============================================================ */
 
-.field select {
+.field select,
+#tablaConceptos select.unidad {
   color: var(--text);
   background-color: rgba(255, 255, 255, 0.04);
   color-scheme: dark;
@@ -683,7 +684,8 @@ tbody tr:hover {
 }
 
 /* Opciones del desplegable */
-.field select option {
+.field select option,
+#tablaConceptos select.unidad option {
   background-color: #111a2e;
   color: #eaf1ff;
 }
@@ -691,13 +693,17 @@ tbody tr:hover {
 /* Opción seleccionada o resaltada */
 .field select option:checked,
 .field select option:hover,
-.field select option:focus {
+.field select option:focus,
+#tablaConceptos select.unidad option:checked,
+#tablaConceptos select.unidad option:hover,
+#tablaConceptos select.unidad option:focus {
   background-color: #2563eb;
   color: #ffffff;
 }
 
 /* Firefox */
-.field select:-moz-focusring {
+.field select:-moz-focusring,
+#tablaConceptos select.unidad:-moz-focusring {
   color: transparent;
   text-shadow: 0 0 0 var(--text);
 }
