@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LinkWich-IT | Cotizador Profesional</title>
-  <link rel="stylesheet" href="style.css?v=20261203-unit-contrast" />
+  <link rel="stylesheet" href="style.css?v=20261209-summary-profit" />
 
   <style>
     .field-help {
@@ -114,6 +114,10 @@
           </select>
           <small data-i18n="pdfBothHelp">Para descargar ambos, selecciona Español + English y después pulsa Generar PDF.</small>
         </div>
+        <div class="lwq-pdf-deposit-option">
+          <label for="mostrarAnticipoPDF"><input type="checkbox" id="mostrarAnticipoPDF" checked> <span data-i18n="showDepositPdf">Mostrar cuadro de anticipo en PDF</span></label>
+          <small data-i18n="showDepositPdfHelp">Solo cambia la presentación del PDF; no modifica los importes ni las notas.</small>
+        </div>
         <button id="btnPDF" class="btn btn-success" data-i18n="generatePdf">Generar PDF</button>
         <button id="btnExcel" class="btn btn-info" data-i18n="exportExcel">Exportar Excel editable (interno)</button>
         <button id="btnExcelCliente" class="btn btn-secondary" type="button" data-i18n="exportLegacyExcel">Exportar Excel (formato anterior)</button>
@@ -206,7 +210,7 @@
         <div class="grid grid-4">
           <div class="field">
             <label data-i18n="folio">Folio</label>
-            <input type="text" id="folio" placeholder="COT-2026.1015" />
+            <input type="text" id="folio" placeholder="COT-2026-1114" />
           </div>
           <div class="field">
             <label data-i18n="date">Fecha</label>
@@ -354,7 +358,7 @@
               <tr>
                 <th style="width: 70px;">#</th>
                 <th class="lwq-construction-only-cell" data-i18n="catalogItem">Partida</th>
-                <th data-i18n="item">Concepto</th>
+                <th class="lwq-concept-column" data-i18n="item">Concepto</th>
                 <th data-i18n="unit">Unidad</th>
                 <th style="width: 120px;" data-i18n="quantity">Cantidad</th>
                 <th style="width: 160px;"><span class="lwq-standard-price-label" data-i18n="supplierCost">Costo unitario sin IVA</span><span class="lwq-builder-price-label" data-i18n="unitPrice">Precio Unitario</span></th>
@@ -596,6 +600,10 @@
             <span data-i18n="estimatedNetAfterResico">Neto estimado después RESICO</span>
             <strong id="netoResico">$0.00</strong>
           </div>
+          <div class="total-row internal-row lwq-profit-total lwq-standard-only-field">
+            <span><span data-i18n="profitTotal">Ganancia total por porcentajes</span><small class="field-help" data-i18n="profitTotalHelp">Interno · antes de descuentos, RESICO e IVA al cliente.</small></span>
+            <strong id="gananciaTotalMonto">$0.00</strong>
+          </div>
           <div class="total-row anticipo-row">
             <span id="anticipoLabel">Anticipo del 60%</span>
             <strong id="anticipoMonto">$0.00</strong>
@@ -659,7 +667,7 @@
           render();
         })();
         var script = document.createElement("script");
-        script.src = "script.js?v=20261203-concept-units";
+        script.src = "script.js?v=20261209-summary-profit";
         document.body.appendChild(script);
         return;
       }
