@@ -1214,7 +1214,7 @@ tbody tr:hover {
 .lwq-construction-only-cell { display: none; }
 body.lwq-mode-construction .lwq-construction-only-cell { display: table-cell; }
 body.lwq-mode-construction textarea.lwq-construction-only-cell { display: block; }
-body.lwq-mode-construction input.concepto { display: none; }
+body.lwq-mode-construction #tablaConceptos .concepto { display: none; }
 body.lwq-mode-construction .lwq-construction-hide { display: none !important; }
 body.lwq-mode-construction #tablaConceptos { min-width: 1200px; }
 body.lwq-mode-construction #tablaConceptos .partida { min-width: 70px; }
@@ -1470,3 +1470,21 @@ body.lwq-mode-construction .lwq-standard-price-label { display: none; }
     grid-column: 1 / -1;
   }
 }
+/* V8: descripción amplia, ganancia interna y control visual del PDF. */
+#tablaConceptos .lwq-concept-column, #tablaConceptos tbody td:nth-child(3) { min-width: 340px; width: 440px; }
+#tablaConceptos textarea.concepto, #tablaConceptos textarea.concepto-larga { display: block; resize: vertical; min-height: 104px; width: 100%; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+body:not(.lwq-mode-construction) #tablaConceptos textarea.concepto-larga { display: none; }
+body.lwq-mode-construction #tablaConceptos textarea.concepto { display: none; }
+body.lwq-mode-construction #tablaConceptos textarea.concepto-larga { display: block; min-height: 104px; }
+body:not(.lwq-mode-construction) #tablaConceptos { min-width: 1820px; }
+#tablaConceptos .lwq-profit-unit, #tablaConceptos .lwq-profit-line { color: #86efac; font-weight: 650; }
+.lwq-profit-total { border-top: 1px solid var(--border); }
+.lwq-profit-total span, .lwq-profit-total strong { color: #86efac; }
+.lwq-profit-total .field-help { color: var(--muted); font-weight: 400; }
+body.lwq-mode-construction .lwq-profit-total { display: none; }
+.lwq-pdf-deposit-option { margin: 0 0 12px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.lwq-pdf-deposit-option label { display: flex; align-items: flex-start; gap: 8px; color: var(--text); font-size: .85rem; cursor: pointer; }
+.lwq-pdf-deposit-option input { accent-color: var(--primary); flex: 0 0 auto; margin-top: 2px; }
+.lwq-pdf-deposit-option small { display: block; color: var(--muted); font-size: .75rem; margin-top: 6px; line-height: 1.4; }
+@media screen and (max-width: 640px) { #tablaConceptos .lwq-concept-column, #tablaConceptos tbody td:nth-child(3) { min-width: 300px; } }
+@media print { .lwq-profit-total, .lwq-pdf-deposit-option, .lwq-profit-unit, .lwq-profit-line { display: none !important; } }
