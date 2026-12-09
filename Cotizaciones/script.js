@@ -40,6 +40,8 @@ const I18N = {
     moveConceptHelp: "Arrastra el número para mover el concepto. Con el teclado, usa las flechas arriba y abajo.",
     draftStorageError: "No se pudo guardar el borrador. Si agregaste muchas imágenes, retira algunas e inténtalo de nuevo.",
     supplierCost: "Costo unitario sin IVA", supplierVat: "IVA mayorista (%)", profitMarkup: "Ganancia (%)",
+    showDepositPdf: "Mostrar cuadro de anticipo en PDF", showDepositPdfHelp: "Solo cambia la presentación del PDF; no modifica los importes ni las notas.",
+    profitUnitPreview: "Ganancia/u: {amount}", profitLinePreview: "Ganancia concepto: {amount}", profitTotal: "Ganancia total por porcentajes", profitTotalHelp: "Interno · antes de descuentos, RESICO e IVA al cliente.", pdfSubtotal: "Subtotal",
     salesUnitPreview: "Venta base: {amount}", supplierPricingHelp: "Uso interno: captura el costo unitario sin IVA, el IVA del mayorista (0–100%) y la ganancia sobre el costo con IVA. La venta base se calcula antes de descuentos, RESICO e IVA al cliente. El Excel editable conserva estas columnas y permite restaurarlas. El PDF y el Excel de formato anterior no incluyen los costos del mayorista.",
     supplierPricingInvalid: "Revisa IVA mayorista y ganancia en los conceptos #{rows}. El IVA debe estar entre 0 y 100% y la ganancia debe ser un porcentaje no negativo y finito.",
     quoteMode: "Modalidad de cotización", quoteNormal: "Cotización estándar", quoteConstruction: "Cotización para constructoras / catálogo de obra",
@@ -230,6 +232,8 @@ const I18N = {
     moveConceptHelp: "Drag the number to move the item. With the keyboard, use the up and down arrow keys.",
     draftStorageError: "Could not save the draft. If you added many images, remove some and try again.",
     supplierCost: "Unit cost excl. VAT", supplierVat: "Supplier VAT (%)", profitMarkup: "Markup (%)",
+    showDepositPdf: "Show deposit box in PDF", showDepositPdfHelp: "Only changes the PDF layout; amounts and notes remain unchanged.",
+    profitUnitPreview: "Markup/unit: {amount}", profitLinePreview: "Item markup: {amount}", profitTotal: "Total markup amount", profitTotalHelp: "Internal · before discounts, RESICO and customer VAT.", pdfSubtotal: "Subtotal",
     salesUnitPreview: "Base selling price: {amount}", supplierPricingHelp: "Internal use: enter the unit cost excluding VAT, supplier VAT (0–100%), and markup on cost including VAT. The base selling price is calculated before discounts, RESICO and customer VAT. Editable Excel preserves these columns for restoration. PDF and legacy Excel exclude supplier costs.",
     supplierPricingInvalid: "Check supplier VAT and markup in items #{rows}. VAT must be between 0 and 100%; markup must be a finite, non-negative percentage.",
     quoteMode: "Quotation mode", quoteNormal: "Standard quotation", quoteConstruction: "Construction companies / bill of quantities",
@@ -1044,7 +1048,7 @@ function updateBuilderModeUI() {
   document.getElementById("resicoConceptoIndex")?.closest(".field")?.classList.toggle("lwq-construction-hide", on);
   document.getElementById("btnExcelInterno")?.classList.toggle("lwq-hidden", !on);
   document.querySelectorAll("#conceptosBody tr").forEach(row => {
-    const input = row.querySelector("input.concepto");
+    const input = row.querySelector(".concepto");
     const longInput = row.querySelector("textarea.concepto-larga");
     if (input && longInput) longInput.value = input.value;
   });
@@ -1612,17 +1616,29 @@ function getCurrentYear() {
 
 function getNextFolioNumber(year) {
   const key = `linkwich_folio_counter_${year}`;
-  const current = parseInt(localStorage.getItem(key) || "1014", 10);
+  const saved = Number.parseInt(localStorage.getItem(key) || "0", 10);
+  const floor = Number(year) === 2026 ? 1113 : 0;
+  const current = Math.max(floor, Number.isSafeInteger(saved) ? saved : 0);
   const next = current + 1;
   localStorage.setItem(key, String(next));
   return next;
 }
 
 function buildFolio(year, sequence) {
-  return `COT-${year}.${sequence}`;
+  return `COT-${year}-${String(sequence).padStart(4, "0")}`;
+}
+
+function registrarFolioExistente(folio) {
+  const match = /^COT-(\d{4})[.-](\d+)$/i.exec(String(folio || "").trim());
+  if (!match) return;
+  const key = `linkwich_folio_counter_${match[1]}`;
+  const n = Number(match[2]);
+  const saved = Number.parseInt(localStorage.getItem(key) || "0", 10);
+  if (Number.isSafeInteger(n) && n > (Number.isSafeInteger(saved) ? saved : 0)) localStorage.setItem(key, String(n));
 }
 
 function generarNuevoFolio() {
+  registrarFolioExistente(document.getElementById("folio").value);
   const year = getCurrentYear();
   const nextNumber = getNextFolioNumber(year);
   const folio = buildFolio(year, nextNumber);
@@ -1723,6 +1739,17 @@ function leerPrecioMayorista(row, costo) {
   const calculado = costo * (1 + (ivaValido ? ivaMayorista : 0) / 100) * (1 + (gananciaValida ? gananciaPct : 0) / 100);
   const valido = ivaValido && gananciaValida && Number.isFinite(calculado);
   return { ivaMayorista, gananciaPct, valido, precio: isConstructionMode() || !valido ? costo : calculado };
+}
+function obtenerGananciaPorConcepto(item, builderMode = false) {
+  if (!item || builderMode) return { unit: 0, line: 0 };
+  const cost = Number(item.costoUnitario), vat = Number(item.ivaMayorista), pct = Number(item.gananciaPct), qty = Number(item.cantidad);
+  if (![cost, vat, pct, qty].every(Number.isFinite) || cost < 0 || vat < 0 || vat > 100 || pct < 0 || qty < 0) return { unit: 0, line: 0 };
+  const unit = cost * (1 + vat / 100) * (pct / 100);
+  const line = unit * qty;
+  return Number.isFinite(unit) && Number.isFinite(line) ? { unit, line } : { unit: 0, line: 0 };
+}
+function obtenerGananciaTotal(conceptos, builderMode = false) {
+  return conceptos.reduce((sum, item) => sum + obtenerGananciaPorConcepto(item, builderMode).line, 0);
 }
 function validarPreciosMayorista() {
   if (isConstructionMode()) return true;
@@ -2299,7 +2326,7 @@ function crearFila(data = {}) {
     <td><button type="button" class="row-number lwq-row-move" draggable="true"></button></td>
     <td class="lwq-construction-only-cell"><input class="concept-input partida" type="text" maxlength="40" placeholder="7000"></td>
     <td>
-      <input class="concept-input concepto" type="text" placeholder="${t("descriptionPlaceholder")}">
+      <textarea class="concept-input concepto" rows="4" placeholder="${t("descriptionPlaceholder")}"></textarea>
       <textarea class="concept-input concepto-larga lwq-construction-only-cell" rows="3" placeholder="${t("descriptionPlaceholder")}"></textarea>
     </td>
     <td><select class="concept-input unidad" aria-label="${t("unit")}"></select></td>
@@ -2315,6 +2342,8 @@ function crearFila(data = {}) {
     </td>
     <td class="lwq-standard-only-cell lwq-supplier-cell">
       <input class="concept-input ganancia-pct" type="number" min="0" step="any" value="0" aria-label="${t("profitMarkup")}">
+      <small class="lwq-sale-preview lwq-profit-unit"></small>
+      <small class="lwq-sale-preview lwq-profit-line"></small>
     </td>
     <td class="lwq-standard-only-cell">
       <div class="lwq-standard-resico-editor">
@@ -2382,6 +2411,8 @@ function crearFila(data = {}) {
   const builderConceptInput = tr.querySelector(".concepto-larga");
   standardConceptInput.addEventListener("input", () => {
     builderConceptInput.value = standardConceptInput.value;
+    renderBuilderAllocationTable();
+    recalcularTodo();
   });
   builderConceptInput.addEventListener("input", () => {
     standardConceptInput.value = builderConceptInput.value;
@@ -2471,6 +2502,11 @@ function recalcularTodo() {
         preview.textContent = info.valido ? t("salesUnitPreview", {amount: formatUnitMoney(item?.precio || 0, item?.cantidad, item?.descuento)}) : t("supplierPricingInvalid", {rows: index + 1});
         preview.classList.toggle("lwq-supplier-error", !info.valido);
       }
+      const profit = obtenerGananciaPorConcepto(item);
+      const unitPreview = row.querySelector(".lwq-profit-unit");
+      const linePreview = row.querySelector(".lwq-profit-line");
+      if (unitPreview) unitPreview.textContent = info.valido ? t("profitUnitPreview", {amount: formatMoney(profit.unit)}) : "—";
+      if (linePreview) linePreview.textContent = info.valido ? t("profitLinePreview", {amount: formatMoney(profit.line)}) : "—";
       for (const [field, key] of [[iva, "supplierVat"], [ganancia, "profitMarkup"]]) {
         field?.setAttribute("aria-label", t(key));
         field?.setAttribute("aria-invalid", String(!field.validity.valid));
@@ -2478,6 +2514,8 @@ function recalcularTodo() {
     });
   }
 
+  const gananciaTotalEl = document.getElementById("gananciaTotalMonto");
+  if (gananciaTotalEl) gananciaTotalEl.textContent = formatMoney(obtenerGananciaTotal(financieros.conceptosBase, isConstructionMode()));
   resConceptos.textContent = financieros.conceptosBase.length;
   resSubtotal.textContent = formatMoney(financieros.subtotal);
   if (resDescuentoConceptos) resDescuentoConceptos.textContent = formatMoney(financieros.descuentoConceptosMonto);
@@ -2585,8 +2623,11 @@ window.addEventListener("message", event => {
 
 function obtenerDatosFormulario() {
   const financieros = calcularDatosFinancieros({ actualizarUI: false });
+  registrarFolioExistente(document.getElementById("folio").value);
 
   return {
+    mostrarAnticipoPDF: document.getElementById("mostrarAnticipoPDF")?.checked !== false,
+    gananciaTotal: obtenerGananciaTotal(financieros.conceptosBase, isConstructionMode()),
     ...getBuilderFormInfo(),
     pdfImageColumns: pdfImageLayout?.value === "2" ? 2 : 1,
     pdfImages: pdfImages.map(image => ({ ...image })),
@@ -2715,6 +2756,7 @@ function limpiarFormulario() {
   if (document.getElementById("isrResico")) document.getElementById("isrResico").value = 0;
 
   document.getElementById("anticipo").value = DEFAULT_ANTICIPO;
+  document.getElementById("mostrarAnticipoPDF").checked = true;
   document.getElementById("fecha").valueAsDate = new Date();
   setCommercialNotesBuilderState();
 
@@ -2815,6 +2857,7 @@ function restaurarDatosCotizacion(data, exact = false) {
   });
 
   document.getElementById("folio").value = data.folio || "";
+  registrarFolioExistente(data.folio);
   document.getElementById("fecha").value = data.fecha || "";
   document.getElementById("vigencia").value = data.vigencia || 15;
   document.getElementById("tipoServicio").value = normalizeServiceType(data.tipoServicio || "Monitoreo de red");
@@ -2835,6 +2878,7 @@ function restaurarDatosCotizacion(data, exact = false) {
   if (document.getElementById("isrResico")) document.getElementById("isrResico").value = data.isrResico ?? 0;
 
   document.getElementById("anticipo").value = data.anticipo ?? DEFAULT_ANTICIPO;
+  document.getElementById("mostrarAnticipoPDF").checked = data.mostrarAnticipoPDF !== false;
   if (document.getElementById("formaPago")) {
     document.getElementById("formaPago").value = exact ? (data.formaPago ?? t("defaultPaymentTerms")) : (data.formaPago || t("defaultPaymentTerms"));
   }
@@ -2932,7 +2976,7 @@ const LWQ_EXCEL_FIELDS = [
   "empresa", "correoEmpresa", "telefonoEmpresa", "sitioEmpresa", "ciudadEmpresa", "moneda", "tipoCambioMXN",
   "tipoCambioFuente", "tipoCambioFecha", "tipoCambioEstado", "folio", "fecha", "vigencia", "idioma", "tipoServicio",
   "cliente", "contacto", "correoCliente", "telefonoCliente", "proyecto", "ubicacionProyecto", "iva", "descuentoGeneral",
-  "anticipo", "isrResico", "resicoTabla", "resicoModoTasa", "resicoTasaManual", "formaPago", "notas", "notasComercialesConfig", "terminos", "idiomaPDF"
+  "anticipo", "mostrarAnticipoPDF", "isrResico", "resicoTabla", "resicoModoTasa", "resicoTasaManual", "formaPago", "notas", "notasComercialesConfig", "terminos", "idiomaPDF"
 ];
 // Columnas internas estables en ambos idiomas para garantizar compatibilidad.
 function agregarColumnasExcelEditable(items, data) {
@@ -2950,6 +2994,8 @@ function agregarColumnasExcelEditable(items, data) {
       Costo_Unitario_Sin_IVA: base.costoUnitario,
       IVA_Mayorista_Porcentaje: base.ivaMayorista,
       Ganancia_Porcentaje: base.gananciaPct,
+      Ganancia_Unitaria: obtenerGananciaPorConcepto(base, isBuilder).unit,
+      Ganancia_Concepto: obtenerGananciaPorConcepto(base, isBuilder).line,
       Venta_Base: base.precio,
       Costo_Base_MXN: base.precioMXN,
       RESICO_Seleccionado: selected ? "SI" : "NO",
@@ -3000,6 +3046,8 @@ function leerExcelEditable(workbook, metadata, itemsSheet) {
     ? [...LWQ_EXCEL_FIELDS, LWQ_EXCEL_IMAGE_FIELD]
     : LWQ_EXCEL_FIELDS;
   for (const key of fields) {
+    // El campo es opcional en respaldos creados antes de esta actualización.
+    if (key === "mostrarAnticipoPDF" && !parts[key]) { data[key] = true; continue; }
     if (!parts[key] || parts[key].filter(x => x !== undefined).length !== parts[key].length) throw new Error(`Falta campo ${key}.`);
     data[key] = JSON.parse(parts[key].join(""));
   }
@@ -3141,6 +3189,9 @@ function importarDesdeWorkbook(workbook) {
     setFieldIfExists("ciudadEmpresa", getValue("CIUDAD", "CITY"));
 
     setFieldIfExists("folio", getValue("FOLIO", "QUOTE NUMBER"));
+    registrarFolioExistente(getValue("FOLIO", "QUOTE NUMBER"));
+    const depositVisibility = getValue("MOSTRAR ANTICIPO PDF", "SHOW DEPOSIT PDF");
+    if (depositVisibility !== undefined) document.getElementById("mostrarAnticipoPDF").checked = !["NO", "FALSE", "0"].includes(String(depositVisibility).trim().toUpperCase());
     setFieldIfExists("fecha", getValue("FECHA", "DATE"));
 
     const tipoServicioImportado = getValue("TIPO DE SERVICIO", "SERVICE TYPE");
@@ -3347,6 +3398,20 @@ function confirmarExportacionPDF() {
   }
 
   return true;
+}
+
+function obtenerFilasResumenPDF(data) {
+  const itemDiscount = amountCents(data.descuentoConceptosMonto) !== 0;
+  const generalDiscount = amountCents(data.descuentoMonto) !== 0;
+  const rows = [];
+  if (itemDiscount || generalDiscount) {
+    rows.push([t("grossSubtotal"), data.subtotalBruto]);
+    if (itemDiscount) rows.push([`${t("itemDiscountPdf")} (${formatPercent(data.descuentoConceptosPorcentaje)}%)`, data.descuentoConceptosMonto]);
+    if (generalDiscount) rows.push([t("generalDiscountShort"), data.descuentoMonto]);
+  }
+  rows.push([t("pdfSubtotal"), data.subtotal - data.descuentoMonto]);
+  rows.push([t("vat"), data.ivaMonto]);
+  return rows;
 }
 
 async function generarPDFEnIdioma(languageOverride = currentLanguage) {
@@ -3578,134 +3643,120 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
     }
 
     function drawFinancialSummary(y) {
+      const showDeposit = data.mostrarAnticipoPDF !== false;
       const leftBoxW = 92;
       const rightBoxW = 82;
-      const gap = 8;
-
       const leftX = margin;
-      const rightX = margin + leftBoxW + gap;
-
-      // Altura ampliada para mostrar descuentos por concepto sin duplicar el descuento en el total.
+      const rightX = pageWidth - margin - rightBoxW;
       const leftH = 50;
-      const rightH = 50;
-      const rowH = Math.max(leftH, rightH);
+      const rows = obtenerFilasResumenPDF(data);
+      const rightH = 14 + rows.length * 5.5 + 9;
+      const rowH = Math.max(showDeposit ? leftH : 0, rightH);
+      // No se reserva espacio para el anticipo oculto; el resumen cabe en la hoja actual si hay espacio.
+      const currentY = ensureSpace(y, rowH + 2);
 
-      let currentY = ensureSpace(y, rowH + 10);
+      if (showDeposit) {
+        doc.setFillColor(236, 244, 255);
+        doc.roundedRect(leftX, currentY, leftBoxW, leftH, 3, 3, "F");
+        doc.setDrawColor(205, 223, 245);
+        doc.roundedRect(leftX, currentY, leftBoxW, leftH, 3, 3, "S");
 
-      doc.setFillColor(236, 244, 255);
-      doc.roundedRect(leftX, currentY, leftBoxW, leftH, 3, 3, "F");
-      doc.setDrawColor(205, 223, 245);
-      doc.roundedRect(leftX, currentY, leftBoxW, leftH, 3, 3, "S");
-
-      const anticipoLabelPdf = data.anticipoLabel || getAnticipoComercialLabel(data.anticipo);
-      const metodoPagoPdf = data.metodoPagoClave || getMetodoPagoInfo(data.anticipo).clave;
-      const saldoTextoPdf = (data.saldoPendiente || 0) > 0
-        ? `${t("balanceDue")}: ${formatMoney(data.saldoPendiente)}`
-        : t("fullQuotePayment");
-
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...accentBlue);
-      doc.setFontSize(8.2);
-      doc.text(t("suggestedDeposit"), leftX + 4, currentY + 6);
-
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...primaryBlue);
-      doc.setFontSize(9.4);
-      doc.text(anticipoLabelPdf, leftX + 4, currentY + 11.5);
-
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...primaryBlue);
-      doc.setFontSize(12);
-      doc.text(formatMoney(data.anticipoMonto), leftX + 4, currentY + 18.5);
-
-      doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(205, 223, 245);
-      doc.roundedRect(leftX + 4, currentY + 22, leftBoxW - 8, 7, 2, 2, "FD");
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.1);
-      doc.setTextColor(...textGray);
-      const metodoPagoText = `${t("method")}: ${metodoPagoPdf}`;
-      const metodoPagoLines = doc.splitTextToSize(metodoPagoText, leftBoxW - 12);
-      doc.text(metodoPagoLines.slice(0, 1), leftX + 6, currentY + 26.6);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...textGray);
-      const saldoLines = doc.splitTextToSize(saldoTextoPdf, leftBoxW - 8);
-      doc.text(saldoLines.slice(0, 2), leftX + 4, currentY + 35);
-
-      // Condición de liquidación destacada en el PDF (solo si existe saldo pendiente).
-      // Es un elemento visual: no modifica importes, cálculos ni la lógica PPD/PUE.
-      if ((data.saldoPendiente || 0) > 0) {
-        const bandX = leftX + 4;
-        const bandY = currentY + 38.5;
-        const bandW = leftBoxW - 8;
-        const bandH = 9.5;
-
-        // Banda azul de alto contraste para identificar de inmediato el vencimiento del saldo.
-        doc.setFillColor(28, 76, 145);
-        doc.roundedRect(bandX, bandY, bandW, bandH, 2, 2, "F");
-
-        // Palomita blanca sobre círculo verde, dibujada de forma vectorial en el PDF.
-        const checkCX = bandX + 6.2;
-        const checkCY = bandY + bandH / 2;
-        doc.setFillColor(35, 171, 97);
-        doc.circle(checkCX, checkCY, 3, "F");
-        doc.setDrawColor(255, 255, 255);
-        doc.setLineWidth(0.65);
-        doc.line(checkCX - 1.5, checkCY, checkCX - 0.35, checkCY + 1.15);
-        doc.line(checkCX - 0.35, checkCY + 1.15, checkCX + 1.75, checkCY - 1.2);
-        doc.setLineWidth(0.2);
+        const anticipoLabelPdf = data.anticipoLabel || getAnticipoComercialLabel(data.anticipo);
+        const metodoPagoPdf = data.metodoPagoClave || getMetodoPagoInfo(data.anticipo).clave;
+        const saldoTextoPdf = (data.saldoPendiente || 0) > 0
+          ? `${t("balanceDue")}: ${formatMoney(data.saldoPendiente)}`
+          : t("fullQuotePayment");
 
         doc.setFont("helvetica", "bold");
-        const bandLabel = t("balancePaymentTiming");
-        doc.setFontSize(8.1);
-        // Ajuste de texto para no rebasar la banda al traducir el PDF al inglés.
-        const bandTextMaxW = bandW - 18;
-        if (doc.getTextWidth(bandLabel) > bandTextMaxW) doc.setFontSize(7.2);
-        doc.setTextColor(255, 255, 255);
-        doc.text(bandLabel, bandX + 12.5, bandY + 6.3);
-      }
+        doc.setTextColor(...accentBlue);
+        doc.setFontSize(8.2);
+        doc.text(t("suggestedDeposit"), leftX + 4, currentY + 6);
 
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...primaryBlue);
+        doc.setFontSize(9.4);
+        doc.text(anticipoLabelPdf, leftX + 4, currentY + 11.5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...primaryBlue);
+        doc.setFontSize(12);
+        doc.text(formatMoney(data.anticipoMonto), leftX + 4, currentY + 18.5);
+
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(205, 223, 245);
+        doc.roundedRect(leftX + 4, currentY + 22, leftBoxW - 8, 7, 2, 2, "FD");
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.1);
+        doc.setTextColor(...textGray);
+        const metodoPagoText = `${t("method")}: ${metodoPagoPdf}`;
+        const metodoPagoLines = doc.splitTextToSize(metodoPagoText, leftBoxW - 12);
+        doc.text(metodoPagoLines.slice(0, 1), leftX + 6, currentY + 26.6);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(...textGray);
+        const saldoLines = doc.splitTextToSize(saldoTextoPdf, leftBoxW - 8);
+        doc.text(saldoLines.slice(0, 2), leftX + 4, currentY + 35);
+
+        // Condición de liquidación destacada en el PDF (solo si existe saldo pendiente).
+        // Es un elemento visual: no modifica importes, cálculos ni la lógica PPD/PUE.
+        if ((data.saldoPendiente || 0) > 0) {
+          const bandX = leftX + 4;
+          const bandY = currentY + 38.5;
+          const bandW = leftBoxW - 8;
+          const bandH = 9.5;
+
+          // Banda azul de alto contraste para identificar de inmediato el vencimiento del saldo.
+          doc.setFillColor(28, 76, 145);
+          doc.roundedRect(bandX, bandY, bandW, bandH, 2, 2, "F");
+
+          // Palomita blanca sobre círculo verde, dibujada de forma vectorial en el PDF.
+          const checkCX = bandX + 6.2;
+          const checkCY = bandY + bandH / 2;
+          doc.setFillColor(35, 171, 97);
+          doc.circle(checkCX, checkCY, 3, "F");
+          doc.setDrawColor(255, 255, 255);
+          doc.setLineWidth(0.65);
+          doc.line(checkCX - 1.5, checkCY, checkCX - 0.35, checkCY + 1.15);
+          doc.line(checkCX - 0.35, checkCY + 1.15, checkCX + 1.75, checkCY - 1.2);
+          doc.setLineWidth(0.2);
+
+          doc.setFont("helvetica", "bold");
+          const bandLabel = t("balancePaymentTiming");
+          doc.setFontSize(8.1);
+          // Ajuste de texto para no rebasar la banda al traducir el PDF al inglés.
+          const bandTextMaxW = bandW - 18;
+          if (doc.getTextWidth(bandLabel) > bandTextMaxW) doc.setFontSize(7.2);
+          doc.setTextColor(255, 255, 255);
+          doc.text(bandLabel, bandX + 12.5, bandY + 6.3);
+        }
+      }
       doc.setFillColor(...softGray);
       doc.roundedRect(rightX, currentY, rightBoxW, rightH, 3, 3, "F");
       doc.setDrawColor(...borderGray);
       doc.roundedRect(rightX, currentY, rightBoxW, rightH, 3, 3, "S");
-
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...accentBlue);
       doc.setFontSize(9.4);
       doc.text(t("financialSummary"), rightX + rightBoxW / 2, currentY + 6.5, { align: "center" });
-
-      const descuentoConceptosLabel = `${t("itemDiscountPdf")} (${formatPercent(data.descuentoConceptosPorcentaje)}%):`;
-      const descuentoTotalLabel = `${t("totalDiscountPdf")} (${formatPercent(data.descuentoTotalPorcentaje)}%):`;
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.8);
-      doc.setTextColor(...textGray);
-      doc.text(`${t("grossSubtotal")}:`, rightX + 4, currentY + 14);
-      doc.text(descuentoConceptosLabel, rightX + 4, currentY + 20);
-      doc.text(`${t("netSubtotal")}:`, rightX + 4, currentY + 26);
-      doc.text(`${t("generalDiscountShort")}:`, rightX + 4, currentY + 32);
-      doc.text(descuentoTotalLabel, rightX + 4, currentY + 38);
-      doc.text(`${t("vat")}:`, rightX + 4, currentY + 44);
-
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(...darkText);
-      doc.text(formatMoney(data.subtotalBruto), rightX + rightBoxW - 4, currentY + 14, { align: "right" });
-      doc.text(formatMoney(data.descuentoConceptosMonto), rightX + rightBoxW - 4, currentY + 20, { align: "right" });
-      doc.text(formatMoney(data.subtotal), rightX + rightBoxW - 4, currentY + 26, { align: "right" });
-      doc.text(formatMoney(data.descuentoMonto), rightX + rightBoxW - 4, currentY + 32, { align: "right" });
-      doc.text(formatMoney(data.descuentoTotalMonto), rightX + rightBoxW - 4, currentY + 38, { align: "right" });
-      doc.text(formatMoney(data.ivaMonto), rightX + rightBoxW - 4, currentY + 44, { align: "right" });
-
+      let rowY = currentY + 13;
+      for (const [label, amount] of rows) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.8);
+        doc.setTextColor(...textGray);
+        doc.text(`${label}:`, rightX + 4, rowY);
+        doc.setTextColor(...darkText);
+        doc.text(formatMoney(amount), rightX + rightBoxW - 4, rowY, { align: "right" });
+        rowY += 5.5;
+      }
+      doc.setDrawColor(...borderGray);
+      doc.line(rightX + 4, rowY - 3, rightX + rightBoxW - 4, rowY - 3);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...primaryBlue);
       doc.setFontSize(9.2);
-      doc.text(`${t("total")}:`, rightX + 4, currentY + 49);
-      doc.text(formatMoney(data.total), rightX + rightBoxW - 4, currentY + 49, { align: "right" });
-
+      doc.text(`${t("total")}:`, rightX + 4, rowY + 2);
+      doc.text(formatMoney(data.total), rightX + rightBoxW - 4, rowY + 2, { align: "right" });
       return currentY + rowH + 8;
     }
 
@@ -4050,6 +4101,8 @@ function exportarExcel(internalControl = false) {
     [labels.paymentTerms, data.formaPago],
     [labels.paymentMethod, data.metodoPagoClave],
     [labels.depositPct, data.anticipo],
+    [isEnglish ? "SHOW DEPOSIT PDF" : "MOSTRAR ANTICIPO PDF", data.mostrarAnticipoPDF ? "SI" : "NO"],
+    ...(internalControl ? [[t("profitTotal"), data.gananciaTotal]] : []),
     [labels.resicoTable, resicoTableLabel],
     [labels.resicoRate, data.resicoTasa],
     [labels.resicoRateMode, data.resicoModoTasa],
@@ -4138,6 +4191,7 @@ function exportarExcelConstructora(internalControl = false) {
     [en ? "VAT" : "IVA", d.ivaMonto],
     [en ? "TOTAL" : "TOTAL", d.total],
     [en ? "DEPOSIT (%)" : "ANTICIPO (%)", d.anticipo],
+    [en ? "SHOW DEPOSIT PDF" : "MOSTRAR ANTICIPO PDF", d.mostrarAnticipoPDF ? "SI" : "NO"],
     [en ? "PAYMENT TERMS" : "FORMA DE PAGO", d.formaPago],
     [en ? "NOTES" : "NOTAS", d.notas],
     [en ? "TERMS" : "TÉRMINOS", d.terminos]
@@ -4187,6 +4241,8 @@ function exportarExcelConstructora(internalControl = false) {
   const filename = `${t("constructionFileName")}_${String(d.folio || "sin_folio").replace(/[^A-Za-z0-9_-]/g,"_")}${internalControl ? "_INTERNO" : "_CLIENTE"}.xlsx`;
   XLSX.writeFile(wb, filename);
 }
+
+document.getElementById("folio")?.addEventListener("change", event => registrarFolioExistente(event.target.value));
 
 btnAgregarFila.addEventListener("click", () => crearFila());
 btnAgregarFilaTop.addEventListener("click", () => crearFila());
