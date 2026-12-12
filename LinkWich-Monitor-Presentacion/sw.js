@@ -2,12 +2,17 @@
 
 // Separate cache per installation directory; never remove other site caches.
 const CACHE_PREFIX = "linkwich-monitor-presentacion:" + self.registration.scope + ":";
-const CACHE_NAME = CACHE_PREFIX + "v1-8fb241622ad9";
+const CACHE_NAME = CACHE_PREFIX + "v2-ecosistema";
 const BASE = self.registration.scope;
 const PRECACHE = [
   "./index.html",
   "./styles.css?v=metricas-paquetes",
-  "./app.js?v=metricas-paquetes",
+  "./app.js?v=ecosistema",
+  "./ecosistema.css",
+  "./ecosistema.js",
+  "./assets/brands/hikvision.svg",
+  "./assets/brands/milestone.svg",
+  "./assets/brands/iss.svg",
   "./manifest.webmanifest",
   "./pwa.js",
   "./favicon.ico",
