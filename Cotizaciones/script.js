@@ -47,6 +47,7 @@ const I18N = {
     quoteMode: "Modalidad de cotización", quoteNormal: "Cotización estándar", quoteConstruction: "Cotización para constructoras / catálogo de obra",
     quoteModeHelp: "El modo estándar conserva sus funciones actuales.", constructionSettings: "Catálogo de obra y prorrateos internos",
     constructionIntro: "Conserva partidas, unidades y cantidades del catálogo original. Los cargos internos se integran al precio unitario; el cliente no ve RESICO ni misceláneos separados.",
+    catalogDetails: "Subtítulo, nota, entrega, stock y garantía", catalogSection: "Subtítulo / sección", catalogNote: "Nota después de partida", catalogDelivery: "Entrega estimada", catalogStock: "Stock disponible", catalogWarranty: "Garantía",
     catalogReference: "Referencia de catálogo / concurso", catalogItem: "Partida", unit: "Unidad",
     indirectBase: "Bolsa de indirectos / misceláneos ($)", indirectMarkup: "Incremento de bolsa (%)",
     indirectExample: "Ejemplo: $20,000 más 15% = $23,000 a distribuir.", indirectTotal: "Bolsa total a prorratear",
@@ -203,6 +204,7 @@ const I18N = {
     limitAnnual2500: "Hasta $2,500,000 anual", limitAnnual3500: "Hasta $3,500,000 anual"
   },
   en: {
+    catalogDetails: "Section, note, delivery, stock and warranty", catalogSection: "Section / subtitle", catalogNote: "Note after item", catalogDelivery: "Est. delivery", catalogStock: "Available stock", catalogWarranty: "Warranty",
     unitPiece: "Piece",
     unitMeter: "Meter",
     unitLinearMeter: "Linear meter",
@@ -447,6 +449,8 @@ function translateUntouchedDefault(id, key, oldLanguage, newLanguage) {
 }
 
 function refreshDynamicTranslations() {
+  document.querySelectorAll(".lwq-catalog-fields summary").forEach(el => el.textContent = t("catalogDetails"));
+  document.querySelectorAll(".lwq-catalog-fields [data-lwq-label]").forEach(el => el.textContent = t(el.dataset.lwqLabel));
   renderPdfImages();
   document.querySelectorAll("#conceptosBody .unidad").forEach(select => {
     select.setAttribute("aria-label", t("unit"));
@@ -607,7 +611,7 @@ function fxGuardarMontoManual(entry) {
   entry.amountBaseMxn = fxBaseDesdeVisible(entry.amount);
 }
 function fxDistribuirMontosDesdeBase(rebalanceManual) {
-  const rows = [...conceptosBody.querySelectorAll("tr")];
+  const rows = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
   if (stdResicoMode() !== "manual") return;
   const rate = quoteCurrency === "USD" ? getFXRate() : 1;
   const original = rows.map(row => {
@@ -630,7 +634,7 @@ function fxDistribuirMontosDesdeBase(rebalanceManual) {
 }
 function fxPintarImportesDesdeBase(rate, rebalanceManual = false) {
   if (quoteCurrency === "USD" && !fxRateValida(rate)) return false;
-  [...conceptosBody.querySelectorAll("tr")].forEach(row => {
+  [...conceptosBody.querySelectorAll("tr.lwq-item-row")].forEach(row => {
     const input = row.querySelector(".precio");
     if (!input) return;
     const base = fxPrecioBase(row);
@@ -892,7 +896,7 @@ function updateStandardResicoUI(financial) {
   if (res.mode !== "manual") lastStandardResicoAuto = res;
   const multiple = res.mode !== "unico";
   document.body.classList.toggle("lwq-standard-resico-multiple", multiple);
-  const rows = [...conceptosBody.querySelectorAll("tr")];
+  const rows = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
   rows.forEach((row,index) => {
     const item = financial.conceptosBase[index];
     const entry = ensureStandardResico(row.dataset.rowId);
@@ -1047,7 +1051,7 @@ function updateBuilderModeUI() {
   if (card) card.hidden = !on;
   document.getElementById("resicoConceptoIndex")?.closest(".field")?.classList.toggle("lwq-construction-hide", on);
   document.getElementById("btnExcelInterno")?.classList.toggle("lwq-hidden", !on);
-  document.querySelectorAll("#conceptosBody tr").forEach(row => {
+  document.querySelectorAll("#conceptosBody tr.lwq-item-row").forEach(row => {
     const input = row.querySelector(".concepto");
     const longInput = row.querySelector("textarea.concepto-larga");
     if (input && longInput) longInput.value = input.value;
@@ -1058,7 +1062,7 @@ function updateBuilderModeUI() {
 function renderBuilderAllocationTable() {
   const target = document.getElementById("tablaDistribucionBody");
   if (!target || !isConstructionMode()) return;
-  const rows = [...conceptosBody.querySelectorAll("tr")];
+  const rows = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
   const previousActiveId = document.activeElement?.dataset?.builderFocus || "";
   const previousStart = document.activeElement?.selectionStart;
   target.textContent = "";
@@ -1184,7 +1188,7 @@ function initBuilderMode() {
     e?.addEventListener("change", () => { renderBuilderAllocationTable(); recalcularTodo(); });
   });
   const applyAll = (key, value) => {
-    conceptosBody.querySelectorAll("tr").forEach(row => ensureBuilderAllocation(row.dataset.rowId)[key] = value);
+    conceptosBody.querySelectorAll("tr.lwq-item-row").forEach(row => ensureBuilderAllocation(row.dataset.rowId)[key] = value);
     renderBuilderAllocationTable(); recalcularTodo();
   };
   document.getElementById("btnSeleccionarTodosResico")?.addEventListener("click", () => applyAll("resico", true));
@@ -1753,7 +1757,7 @@ function obtenerGananciaTotal(conceptos, builderMode = false) {
 }
 function validarPreciosMayorista() {
   if (isConstructionMode()) return true;
-  const invalidas = [...conceptosBody.querySelectorAll("tr")].map((row, i) =>
+  const invalidas = [...conceptosBody.querySelectorAll("tr.lwq-item-row")].map((row, i) =>
     leerPrecioMayorista(row, Number(row.querySelector(".precio").value) || 0).valido ? null : i + 1
   ).filter(n => n !== null);
   if (!invalidas.length) return true;
@@ -1761,7 +1765,7 @@ function validarPreciosMayorista() {
   return false;
 }
 function leerConceptosDesdeTabla() {
-  const rows = [...conceptosBody.querySelectorAll("tr")];
+  const rows = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
 
   return rows.map((row, i) => {
     const cantidad = parseFloat(row.querySelector(".cantidad").value) || 0;
@@ -1782,6 +1786,7 @@ function leerConceptosDesdeTabla() {
     return {
       no: i + 1,
       rowId: row.dataset.rowId || "",
+      ...lwqReadCatalogFields(row),
       partida: row.querySelector(".partida")?.value.trim() || "",
       unidad: row.querySelector(".unidad")?.value || "PZA",
       concepto: row.querySelector(".concepto").value.trim(),
@@ -1898,7 +1903,7 @@ function aplicarCargoResicoAConceptos(conceptos, cargoAntesDescuentoGeneral, sel
 
 function calcularDatosFinancieros(options = {}) {
   const actualizarUI = options.actualizarUI === true;
-  const rows = [...conceptosBody.querySelectorAll("tr")];
+  const rows = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
 
   const conceptosBase = leerConceptosDesdeTabla();
 
@@ -1980,8 +1985,8 @@ function calcularDatosFinancieros(options = {}) {
     ? (descuentoTotalMonto / subtotalBruto) * 100
     : 0;
 
-  const ivaMonto = subtotalConDescuento * (iva / 100);
-  const total = subtotalConDescuento + ivaMonto;
+  const ivaMonto = builderMode ? amountCents(subtotalConDescuento * (iva / 100)) / 100 : subtotalConDescuento * (iva / 100);
+  const total = builderMode ? amountCents(subtotalConDescuento + ivaMonto) / 100 : subtotalConDescuento + ivaMonto;
   const netoEstimadoResico = total - resicoMontoFinal;
   const anticipoMonto = total * (anticipo / 100);
   const pagoInfoDetalle = actualizarResumenPago(anticipo, total, anticipoMonto);
@@ -2092,24 +2097,26 @@ let draggedConceptRow = null;
 
 function moveConceptRow(row, target, after) {
   if (!target || row === target) return;
-  const selectedRow = conceptosBody.rows[getSelectedResicoConceptIndex(conceptosBody.rows.length)];
+  const items = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
+  const selectedRow = items[getSelectedResicoConceptIndex(items.length)];
+  conceptosBody.querySelectorAll(".lwq-section-row, .lwq-note-row").forEach(el => el.remove());
   const destination = after ? target.nextElementSibling : target;
-  if (destination === row || row.nextElementSibling === destination) return;
+  if (destination === row || row.nextElementSibling === destination) { lwqRenderSections(); return; }
   conceptosBody.insertBefore(row, destination);
   const selector = document.getElementById("resicoConceptoIndex");
-  if (selector && selectedRow) selector.value = String(selectedRow.sectionRowIndex);
+  if (selector && selectedRow) selector.value = String([...conceptosBody.querySelectorAll("tr.lwq-item-row")].indexOf(selectedRow));
   renderBuilderAllocationTable();
   recalcularTodo();
 }
 
 conceptosBody.addEventListener("dragover", event => {
-  if (!draggedConceptRow || !event.target.closest("tr")) return;
+  if (!draggedConceptRow || !event.target.closest("tr.lwq-item-row")) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "move";
 });
 
 conceptosBody.addEventListener("drop", event => {
-  const target = event.target.closest("tr");
+  const target = event.target.closest("tr.lwq-item-row");
   if (!draggedConceptRow || !target) return;
   event.preventDefault();
   const bounds = target.getBoundingClientRect();
@@ -2301,10 +2308,81 @@ pdfImageInput?.addEventListener("change", async () => {
   }
 });
 
+// Catálogo: los encabezados son presentación, nunca conceptos cobrables.
+const LWQ_CATALOG_FIELDS = [["seccion","catalogSection","Seccion"],["notaPartida","catalogNote","Nota_Partida"],["entrega","catalogDelivery","Entrega_Estimada"],["stock","catalogStock","Stock_Disponible"],["garantia","catalogWarranty","Garantia"]];
+function lwqCatalogFieldMarkup() {
+  return LWQ_CATALOG_FIELDS.map(([field,label]) => `<label><span data-lwq-label="${label}">${t(label)}</span><input type="text" class="concept-input lwq-meta-${field}" maxlength="500"></label>`).join("");
+}
+function lwqReadCatalogFields(row) { return Object.fromEntries(LWQ_CATALOG_FIELDS.map(([field]) => [field,row.querySelector(".lwq-meta-"+field)?.value.trim() || ""])); }
+function lwqExcelCatalogFields(item) { return Object.fromEntries(LWQ_CATALOG_FIELDS.map(([field,,header]) => [header,item[field] || ""])); }
+function lwqReadExcelCatalogFields(item) { return Object.fromEntries(LWQ_CATALOG_FIELDS.map(([field,,header]) => [field,String(item[header] ?? "")])); }
+function lwqRenderSections() {
+  conceptosBody.querySelectorAll(".lwq-section-row, .lwq-note-row").forEach(row => row.remove());
+  if (!isConstructionMode()) return;
+  let previous = "";
+  for (const row of conceptosBody.querySelectorAll("tr.lwq-item-row")) {
+    const section = lwqReadCatalogFields(row).seccion;
+    if (section && section !== previous) {
+      const tr = document.createElement("tr"); tr.className = "lwq-section-row";
+      const td = document.createElement("td"); td.colSpan = [...row.cells].filter(cell => getComputedStyle(cell).display !== "none").length; td.textContent = section;
+      tr.appendChild(td); conceptosBody.insertBefore(tr,row);
+    }
+    const note = lwqReadCatalogFields(row).notaPartida;
+    if (note) {
+      const tr = document.createElement("tr"); tr.className = "lwq-note-row";
+      const td = document.createElement("td"); td.colSpan = [...row.cells].filter(cell => getComputedStyle(cell).display !== "none").length; td.textContent = note;
+      tr.appendChild(td); conceptosBody.insertBefore(tr,row.nextSibling);
+    }
+    previous = section;
+  }
+}
+function lwqPdfTable(items, builder) {
+  const discount = items.some(item => Number(item.descuento) > 0);
+  const delivery = items.some(item => item.entrega);
+  const stock = items.some(item => item.stock);
+  const warranty = items.some(item => item.garantia);
+  const cols = [[builder?t("catalogItem"):"#",12,"center"],[t("item"),67,"left"],[t("quantity"),13,"center"],[t("constructionPdfUnit"),13,"center"]];
+  if (delivery) cols.push([t("catalogDelivery"),22,"center"]);
+  if (stock) cols.push([t("catalogStock"),23,"center"]);
+  if (warranty) cols.push([t("catalogWarranty"),19,"center"]);
+  cols.push([t("unitPrice"),26,"right"]);
+  if (discount) cols.push([t("discountShortPct"),14,"center"]);
+  cols.push([t("amount"),28,"right"]);
+  const body = []; let previous = "";
+  for (const item of items) {
+    if (item.seccion && item.seccion !== previous) body.push([{content:item.seccion,colSpan:cols.length,styles:{fillColor:[215,230,224],textColor:[30,60,50],fontStyle:"bold",halign:"left"}}]);
+    previous = item.seccion || "";
+    const row = [builder?(item.partida||item.no):item.no,item.concepto||"-",item.cantidad,item.unidad||"PZA"];
+    if(delivery) row.push(item.entrega||"—"); if(stock) row.push(item.stock||"—"); if(warranty) row.push(item.garantia||"—");
+    row.push(formatUnitMoney(item.precio,item.cantidad,item.descuento));
+    if(discount) row.push(`${formatPercent(item.descuento)}%`);
+    row.push(formatMoney(item.importe)); body.push(row);
+    if(item.notaPartida) body.push([{content:item.notaPartida,colSpan:cols.length,styles:{fillColor:[245,247,249],fontStyle:"italic",halign:"left"}}]);
+  }
+  return {cols,body};
+}
+function lwqAddVisualCatalog(wb,data) {
+  if (!data.conceptos.some(item => LWQ_CATALOG_FIELDS.some(([key]) => item[key]))) return;
+  const en = currentLanguage === "en", disc = data.conceptos.some(item => Number(item.descuento)>0);
+  const head = [en?"Item code":"Partida",t("item"),t("quantity"),t("unit"),t("catalogDelivery"),t("catalogStock"),t("catalogWarranty"),t("unitPrice"),...(disc?[t("discountShortPct")]:[]),t("amount")];
+  const rows = [head], merges=[]; let previous="";
+  const band = text => { const r=rows.length; rows.push([text]); merges.push({s:{r,c:0},e:{r,c:head.length-1}}); };
+  for(const item of data.conceptos) {
+    if(item.seccion && item.seccion!==previous) band(item.seccion);
+    previous=item.seccion||"";
+    rows.push([item.partida||item.no,item.concepto,item.cantidad,item.unidad,item.entrega||"",item.stock||"",item.garantia||"",item.precio,...(disc?[item.descuento]:[]),item.importe]);
+    if(item.notaPartida) band(item.notaPartida);
+  }
+  rows.push([], [t("pdfSubtotal"),data.subtotal-data.descuentoMonto],[t("vat"),data.ivaMonto],[t("total"),data.total]);
+  const sheet=XLSX.utils.aoa_to_sheet(rows); sheet["!merges"]=merges; sheet["!cols"]=[{wch:14},{wch:75},{wch:10},{wch:12},{wch:24},{wch:23},{wch:20},{wch:17},...(disc?[{wch:12}]:[]),{wch:17}];
+  XLSX.utils.book_append_sheet(wb,sheet,en?"Visual catalog":"Catalogo visual");
+}
+
 function crearFila(data = {}) {
   const tr = document.createElement("tr");
+  tr.classList.add("lwq-item-row");
   let rowId = String(data.rowId || `lwq-row-${nextBuilderRowId++}`);
-  if ([...conceptosBody.querySelectorAll("tr")].some(row => row.dataset.rowId === rowId)) rowId = `lwq-row-${nextBuilderRowId++}`;
+  if ([...conceptosBody.querySelectorAll("tr.lwq-item-row")].some(row => row.dataset.rowId === rowId)) rowId = `lwq-row-${nextBuilderRowId++}`;
   const restoredId = /^lwq-row-(\d+)$/.exec(rowId);
   if (restoredId) nextBuilderRowId = Math.max(nextBuilderRowId, Number(restoredId[1]) + 1);
   tr.dataset.rowId = rowId;
@@ -2328,6 +2406,7 @@ function crearFila(data = {}) {
     <td>
       <textarea class="concept-input concepto" rows="4" placeholder="${t("descriptionPlaceholder")}"></textarea>
       <textarea class="concept-input concepto-larga lwq-construction-only-cell" rows="3" placeholder="${t("descriptionPlaceholder")}"></textarea>
+      <details class="lwq-catalog-fields"><summary>${t("catalogDetails")}</summary>${lwqCatalogFieldMarkup()}</details>
     </td>
     <td><select class="concept-input unidad" aria-label="${t("unit")}"></select></td>
     <td>
@@ -2377,7 +2456,8 @@ function crearFila(data = {}) {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const down = event.key === "ArrowDown";
-    moveConceptRow(tr, down ? tr.nextElementSibling : tr.previousElementSibling, down);
+    const items = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
+    moveConceptRow(tr, items[items.indexOf(tr) + (down ? 1 : -1)], down);
     moveButton.focus();
   });
 
@@ -2398,6 +2478,7 @@ function crearFila(data = {}) {
   tr.querySelector(".concepto").value = String(data.concepto || "");
   tr.querySelector(".concepto-larga").value = String(data.concepto || "");
   tr.querySelector(".partida").value = String(data.partida || "");
+  for (const [field] of LWQ_CATALOG_FIELDS) tr.querySelector(".lwq-meta-" + field).value = String(data[field] ?? "");
   const unidadInput = tr.querySelector(".unidad");
   const unidadOriginal = String(data.unidad ?? "").trim();
   const unidad = Object.hasOwn(QUOTE_UNITS, unidadOriginal.toUpperCase())
@@ -2462,6 +2543,7 @@ function crearFila(data = {}) {
 
 function recalcularTodo() {
   const financieros = calcularDatosFinancieros({ actualizarUI: true });
+  lwqRenderSections();
 
   if (subtotalBrutoEl) subtotalBrutoEl.textContent = formatMoney(financieros.subtotalBruto);
   subtotalEl.textContent = formatMoney(financieros.subtotal);
@@ -2490,7 +2572,7 @@ function recalcularTodo() {
 
   // En modo estándar el importe visible coincide con el precio integrado al exportar.
   if (!isConstructionMode()) {
-    [...conceptosBody.querySelectorAll("tr")].forEach((row, index) => {
+    [...conceptosBody.querySelectorAll("tr.lwq-item-row")].forEach((row, index) => {
       const cell = row.querySelector(".importe-cell");
       if (cell) cell.textContent = formatMoney(financieros.conceptos[index]?.importe || 0);
       const item = financieros.conceptosBase[index];
@@ -2568,7 +2650,7 @@ function aplicarPrellenadoCotizadorProfesional(payload) {
     }
   }
 
-  const filasActuales = [...conceptosBody.querySelectorAll("tr")];
+  const filasActuales = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
   const puedeSustituirFilaInicial = filasActuales.length === 1 && (() => {
     const fila = filasActuales[0];
     const concepto = String(fila.querySelector(".concepto")?.value || "").trim();
@@ -2697,7 +2779,7 @@ function obtenerDatosFormulario() {
 
     conceptosBase: financieros.conceptosBase.map((item, i) => ({
       ...item,
-      precioMXN: fxPrecioBase(conceptosBody.querySelectorAll("tr")[i])
+      precioMXN: fxPrecioBase(conceptosBody.querySelectorAll("tr.lwq-item-row")[i])
     })),
     conceptos: financieros.conceptos,
     subtotalBrutoBase: financieros.subtotalBrutoBase,
@@ -3105,7 +3187,7 @@ function leerExcelEditable(workbook, metadata, itemsSheet) {
       resicoPct: numeric(item.Constructor_RESICO_Porcentaje,"% RESICO",0,100),
       indirectosPct: numeric(item.Constructor_Indirectos_Porcentaje,"% indirectos",0,100)
     };
-    data.conceptosBase.push({rowId, concepto, cantidad:numeric(item.Cantidad ?? item.Quantity,"Cantidad",1),
+    data.conceptosBase.push({...lwqReadExcelCatalogFields(item),rowId, concepto, cantidad:numeric(item.Cantidad ?? item.Quantity,"Cantidad",1),
       costoUnitario:costo, precio:costo, precioMXN,
       ivaMayorista:numeric(item.IVA_Mayorista_Porcentaje,"IVA mayorista",0,100),
       gananciaPct:numeric(item.Ganancia_Porcentaje,"Ganancia",0),
@@ -3251,7 +3333,7 @@ function importarDesdeWorkbook(workbook) {
 
   if (conceptosSheet) {
     const conceptos = XLSX.utils.sheet_to_json(conceptosSheet, { defval: "" });
-    const filasActuales = [...conceptosBody.querySelectorAll("tr")];
+    const filasActuales = [...conceptosBody.querySelectorAll("tr.lwq-item-row")];
 
     if (filasActuales.length === 1) {
       const row = filasActuales[0];
@@ -3294,11 +3376,11 @@ function importarDesdeWorkbook(workbook) {
       const costo = getItemValue("COSTO_UNITARIO_SIN_IVA", "COSTO UNITARIO SIN IVA", "UNIT COST EXCL. VAT", "UNIT_COST_EXCL_VAT");
       const ivaMayorista = getItemValue("IVA_MAYORISTA_PORCENTAJE", "IVA MAYORISTA (%)", "SUPPLIER VAT (%)", "SUPPLIER_VAT_PERCENTAGE");
       const gananciaPct = getItemValue("GANANCIA_PORCENTAJE", "GANANCIA (%)", "MARKUP (%)", "MARKUP_PERCENTAGE");
-      crearFila({ concepto: conceptoLimpio, cantidad, precio: costo === undefined || costo === "" ? precio : costo,
+      crearFila({ ...lwqReadExcelCatalogFields(item), concepto: conceptoLimpio, cantidad, precio: costo === undefined || costo === "" ? precio : costo,
         ivaMayorista: ivaMayorista ?? 0, gananciaPct: gananciaPct ?? 0, descuento, partida, unidad });
     });
 
-    if (!conceptosBody.querySelectorAll("tr").length) crearFila();
+    if (!conceptosBody.querySelectorAll("tr.lwq-item-row").length) crearFila();
   }
 
   recalcularTodo();
@@ -3864,23 +3946,18 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
     y = drawServiceTypeBox(y);
 
     const isBuilderPdf = data.modoCotizador === "constructora";
-    const tableData = data.conceptos.map(item => isBuilderPdf
-      ? [item.partida || item.no, item.concepto || "-", item.cantidad, item.unidad || "PZA",
-        formatUnitMoney(item.precio, item.cantidad, item.descuento), `${formatPercent(item.descuento)}%`, formatMoney(item.importe)]
-      : [item.no, item.concepto || "-", item.cantidad, item.unidad || "PZA",
-        formatUnitMoney(item.precio, item.cantidad, item.descuento), `${formatPercent(item.descuento)}%`, formatMoney(item.importe)]);
-
+    const table = lwqPdfTable(data.conceptos, isBuilderPdf);
+    const totalWeight = table.cols.reduce((sum,c)=>sum+c[1],0);
+    const widths = Object.fromEntries(table.cols.map((c,i)=>[i,{cellWidth:contentWidth*c[1]/totalWeight,halign:c[2]}]));
     doc.autoTable({
       startY: y,
-      head: [isBuilderPdf
-        ? [t("catalogItem"), t("item"), t("quantity"), t("constructionPdfUnit"), t("unitPrice"), t("discountShortPct"), t("amount")]
-        : ["#", t("item"), t("quantity"), t("constructionPdfUnit"), t("unitPrice"), t("discountShortPct"), t("amount")]],
-      body: tableData,
+      head: [table.cols.map(c=>c[0])],
+      body: table.body,
       theme: "grid",
       margin: { left: margin, right: margin, bottom: footerHeight + 4 },
       styles: {
-        fontSize: 8.8,
-        cellPadding: 3,
+        fontSize: table.cols.length > 7 ? 7.2 : 8.8,
+        cellPadding: table.cols.length > 7 ? 1.6 : 3,
         textColor: darkText,
         lineColor: borderGray,
         lineWidth: 0.2,
@@ -3895,23 +3972,8 @@ async function generarPDFEnIdioma(languageOverride = currentLanguage) {
       alternateRowStyles: {
         fillColor: [252, 252, 252]
       },
-      columnStyles: isBuilderPdf ? {
-        0: { halign: "center", cellWidth: 15 },
-        1: { cellWidth: 68 },
-        2: { halign: "center", cellWidth: 14 },
-        3: { halign: "center", cellWidth: 14, cellPadding: { top: 3, right: 1, bottom: 3, left: 1 } },
-        4: { halign: "right", cellWidth: 25 },
-        5: { halign: "center", cellWidth: 17 },
-        6: { halign: "right", cellWidth: 29 }
-      } : {
-        0: { halign: "center", cellWidth: 10 },
-        1: { cellWidth: 68 },
-        2: { halign: "center", cellWidth: 18 },
-        3: { halign: "center", cellWidth: 14, cellPadding: { top: 3, right: 1, bottom: 3, left: 1 } },
-        4: { halign: "right", cellWidth: 26 },
-        5: { halign: "center", cellWidth: 18 },
-        6: { halign: "right", cellWidth: 28 }
-      },
+      columnStyles: widths,
+      rowPageBreak: "avoid",
       didDrawPage: function () {}
     });
 
@@ -4140,6 +4202,7 @@ function exportarExcel(internalControl = false) {
   ];
 
   const hojaConceptos = data.conceptos.map(item => isEnglish ? {
+    ...lwqExcelCatalogFields(item),
     No: item.no,
     Item: item.concepto,
     Quantity: item.cantidad,
@@ -4148,6 +4211,7 @@ function exportarExcel(internalControl = false) {
     Discount_Percentage: item.descuento,
     Amount: item.importe
   } : {
+    ...lwqExcelCatalogFields(item),
     No: item.no,
     Concepto: item.concepto,
     Cantidad: item.cantidad,
@@ -4163,6 +4227,7 @@ function exportarExcel(internalControl = false) {
   XLSX.utils.book_append_sheet(wb, wsResumen, t("summarySheet"));
   XLSX.utils.book_append_sheet(wb, wsConceptos, t("itemsSheet"));
 
+  lwqAddVisualCatalog(wb, data);
   if (internalControl) agregarDatosExcelEditable(wb, data);
   const nombreArchivo = `${t("quoteFilePrefix")}_${(data.folio || t("noFolio")).replace(/\s+/g, "_")}${internalControl ? "_INTERNO" : ""}.xlsx`;
   XLSX.writeFile(wb, nombreArchivo);
@@ -4197,10 +4262,12 @@ function exportarExcelConstructora(internalControl = false) {
     [en ? "TERMS" : "TÉRMINOS", d.terminos]
   ];
   const items = d.conceptos.map(item => en ? {
+    ...lwqExcelCatalogFields(item),
     "Item code": item.partida || String(item.no), "Item": item.concepto,
     "Quantity": item.cantidad, "Unit": item.unidad || "PZA",
     "Unit price": item.precio, "Discount (%)": item.descuento, "Amount": item.importe
   } : {
+    ...lwqExcelCatalogFields(item),
     "Partida": item.partida || String(item.no), "Concepto": item.concepto,
     "Cantidad": item.cantidad, "Unidad": item.unidad || "PZA",
     "Precio_Unitario": item.precio, "Descuento_Porcentaje": item.descuento, "Importe": item.importe
@@ -4237,6 +4304,7 @@ function exportarExcelConstructora(internalControl = false) {
       ["ADVERTENCIA", "RESICO es un cálculo estimado del cotizador, no una determinación fiscal. Confirmar con contador."]
     ]), "Parametros Internos");
   }
+  lwqAddVisualCatalog(wb, d);
   if (internalControl) agregarDatosExcelEditable(wb, d);
   const filename = `${t("constructionFileName")}_${String(d.folio || "sin_folio").replace(/[^A-Za-z0-9_-]/g,"_")}${internalControl ? "_INTERNO" : "_CLIENTE"}.xlsx`;
   XLSX.writeFile(wb, filename);
