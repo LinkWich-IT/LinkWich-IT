@@ -1488,3 +1488,13 @@ body.lwq-mode-construction .lwq-profit-total { display: none; }
 .lwq-pdf-deposit-option small { display: block; color: var(--muted); font-size: .75rem; margin-top: 6px; line-height: 1.4; }
 @media screen and (max-width: 640px) { #tablaConceptos .lwq-concept-column, #tablaConceptos tbody td:nth-child(3) { min-width: 300px; } }
 @media print { .lwq-profit-total, .lwq-pdf-deposit-option, .lwq-profit-unit, .lwq-profit-line { display: none !important; } }
+/* Catálogo de obra: subtítulos de presentación y datos comerciales por partida. */
+#tablaConceptos .lwq-catalog-fields { margin-top:8px; font-size:12px; color:inherit; }
+#tablaConceptos .lwq-catalog-fields summary { cursor:pointer; font-weight:700; color:inherit; }
+#tablaConceptos .lwq-catalog-fields label { display:block; margin-top:6px; color:inherit; }
+#tablaConceptos .lwq-catalog-fields input { display:block; margin-top:3px; font-size:12px; }
+#tablaConceptos tr.lwq-section-row td { background:#d7e6e0!important; color:#1e3c32!important; font-weight:800; padding:10px 12px; white-space:normal; border-top:1px solid #9bb7ab; }
+body:not(.lwq-mode-construction) #tablaConceptos .lwq-section-row { display:none; }
+@media print { #tablaConceptos tr.lwq-section-row td { background:#d7e6e0!important; color:#1e3c32!important; print-color-adjust:exact; } }
+
+#tablaConceptos tr.lwq-note-row td { background:#f1f5f9!important; color:#334155!important; font-size:12px; font-style:italic; padding:8px 12px; white-space:normal; }
