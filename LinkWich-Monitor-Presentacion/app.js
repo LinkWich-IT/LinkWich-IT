@@ -382,7 +382,7 @@ function resetDemo() {
   selectedLink = "access";
   demoMinute = 40;
   events.push([demoTime(), "Monitor", "Info", "Sitio operativo al inicio de la simulación"]);
-  showStage(0);
+  showStage(tabs.findIndex(tab => tab.id === "tab-mapa"));
   hideTooltip();
   renderDemo();
 }
