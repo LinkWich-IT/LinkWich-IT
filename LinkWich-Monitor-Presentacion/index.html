@@ -17,7 +17,9 @@
   <meta name="apple-mobile-web-app-title" content="LinkWich-Monitor">
   <script src="pwa.js" defer></script>
   <link rel="stylesheet" href="styles.css?v=metricas-paquetes">
-  <script src="app.js?v=metricas-paquetes" defer></script>
+  <script src="app.js?v=ecosistema" defer></script>
+  <link rel="stylesheet" href="ecosistema.css">
+  <script src="ecosistema.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#inicio">Saltar al contenido</a>
@@ -28,7 +30,7 @@
         <span>LinkWich<span class="brand-divider">-</span>Monitor<sup>®</sup></span>
       </a>
       <nav aria-label="Secciones">
-        <a href="#plataforma">Plataforma</a><a href="#capacidades">Capacidades</a><a class="nav-extra" href="#compatibilidad">Compatibilidad</a><a class="nav-extra" href="#continuidad">Continuidad</a><a href="#demo">Demo</a>
+        <a href="#plataforma">Plataforma</a><a href="#capacidades">Capacidades</a><a class="nav-extra" href="#compatibilidad">Compatibilidad</a><a class="nav-extra" href="#videovigilancia">CCTV</a><a class="nav-extra" href="#ecosistema-it">Ecosistema</a><a class="nav-extra" href="#continuidad">Continuidad</a><a href="#demo">Demo</a>
       </nav>
       <button class="button button-small" id="present" type="button" aria-label="Modo presentación" aria-pressed="false"><i class="fullscreen-icon" aria-hidden="true"></i><span>Modo presentación</span></button>
     </div>
@@ -201,6 +203,60 @@
       </div>
     </section>
 
+
+    <section class="section chapter lw-video" id="videovigilancia" aria-labelledby="video-title">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">VIDEOVIGILANCIA</p><h2 id="video-title">Entérate cuando una cámara deja de responder.</h2></div>
+          <p class="section-lede">Integra tus grabadores y sistemas de gestión de video en LinkWich-Monitor®. Recibe alertas y revisa la salud de tu CCTV desde la misma plataforma donde supervisas tu infraestructura de TI.</p>
+        </div>
+        <div class="lw-video-grid">
+          <div class="lw-video-visual reveal">
+            <div class="lw-video-overlay">
+              <strong>Salud del sistema CCTV</strong>
+              <div class="lw-video-readings">
+                <div><span>Cámaras en línea</span><strong>47 <small>/ 48</small></strong></div>
+                <div><span>Almacenamiento en uso</span><strong>72 <small>%</small></strong></div>
+              </div>
+              <p><b class="dot" aria-hidden="true"></b> Cámara 24 · Sin conexión</p>
+            </div>
+            <span class="lw-video-caption">Datos ilustrativos</span>
+          </div>
+          <div class="lw-video-copy reveal">
+            <ul class="lw-features">
+              <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 8h.01"/></svg><div><strong>Cámaras y canales</strong><p>Detecta desconexiones y consulta cuándo dejó de reportar cada cámara.</p></div></li>
+              <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg><div><strong>Discos y capacidad</strong><p>Supervisa el estado de los discos y el espacio reportado por tus grabadores.</p></div></li>
+              <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><strong>Grabación y retención</strong><p>Revisa cuántos días de grabación hay disponibles por canal cuando el equipo expone ese dato.</p></div></li>
+            </ul>
+            <a href="#panel-ecosistema" class="button button-small lw-tab-link" data-demo-camera>Probar una alerta de cámara</a>
+          </div>
+        </div>
+        <div class="lw-vendors reveal" aria-label="Plataformas de videovigilancia">
+          <article><span class="lw-vendor-logo"><img src="assets/brands/hikvision.svg" alt="Hikvision" loading="lazy"></span><div><h3>NVR Hikvision</h3><p>Integración en modelos compatibles</p></div></article>
+          <article><span class="lw-vendor-logo"><img src="assets/brands/hikvision.svg" alt="Hikvision" loading="lazy"></span><div><h3>HikCentral Professional</h3><p>Alcance según versión y acceso a la API</p></div></article>
+          <article><span class="lw-vendor-logo"><img src="assets/brands/milestone.svg" alt="Milestone Systems" loading="lazy"></span><div><h3>Milestone XProtect</h3><p>Integración bajo evaluación técnica</p></div></article>
+          <article><span class="lw-vendor-logo"><img src="assets/brands/iss.svg" alt="ISS" loading="lazy"></span><div><h3>ISS SecurOS</h3><p>Integración bajo evaluación técnica</p></div></article>
+        </div>
+        <p class="lw-note reveal">Validamos el modelo, firmware o versión, los permisos de acceso y la licencia aplicable para definir qué métricas, eventos y alertas se pueden integrar.</p>
+      </div>
+    </section>
+
+    <section class="section chapter lw-unified" id="ecosistema-it" aria-labelledby="unified-title">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <div><p class="eyebrow">OPERACIÓN DE TI UNIFICADA</p><h2 id="unified-title">Todos tus sistemas de TI, desde una sola aplicación.</h2></div>
+          <p class="section-lede">Reúne el estado de tu red, telefonía, servidores, energía y videovigilancia. Configuramos qué supervisar, a quién avisar y qué respaldar según los equipos y prioridades de cada instalación.</p>
+        </div>
+        <div class="lw-system-grid">
+          <article class="lw-system reveal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 10h3v4H6zm5 0h3v4h-3zm6 0h1m-1 4h1"/></svg><h3>Infraestructura de red</h3><p>Supervisa switches, routers y enlaces. Programa respaldos de configuración en equipos compatibles.</p></article>
+          <article class="lw-system reveal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h3l1.5 5-2.4 1.7a12 12 0 0 0 5.2 5.2l1.7-2.4L21 14v3c0 2-1.4 3.5-3.2 3.3C10 19.5 4.5 14 3.7 6.2 3.5 4.4 5 3 7 3Z"/></svg><h3>Telefonía IP</h3><p>Consulta la disponibilidad del conmutador y evalúa métricas de Avaya IP Office o Grandstream UCM según las interfaces disponibles.</p></article>
+          <article class="lw-system reveal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 6.5h5m-5 11h5"/></svg><h3>Servidores</h3><p>Revisa CPU, memoria, almacenamiento y servicios en entornos Windows y Linux.</p></article>
+          <article class="lw-system reveal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4m-9-5-3 4h4l-2 3"/></svg><h3>Energía de respaldo</h3><p>Supervisa carga, batería y autonomía en UPS APC y CyberPower compatibles.</p></article>
+        </div>
+        <div class="lw-unified-action reveal"><p><strong>Integración a la medida.</strong> Nos basamos en los equipos que ya operas y en los incidentes que tu equipo necesita atender.</p><a href="#panel-ecosistema" class="button button-primary lw-tab-link">Explorar el ecosistema</a></div>
+      </div>
+    </section>
+
     <section class="section continuity chapter" id="continuidad" aria-labelledby="continuity-title">
       <div class="wrap">
         <div class="section-heading reveal">
@@ -256,6 +312,7 @@
               <div><span>Alertas activas</span><strong id="demo-count">0</strong></div>
             </div>
             <div class="tabs" role="tablist" aria-label="Vistas de diagnóstico">
+              <button id="tab-ecosistema" role="tab" aria-selected="false" aria-controls="panel-ecosistema" type="button" tabindex="-1">Ecosistema de TI</button>
               <button id="tab-mapa" role="tab" aria-selected="true" aria-controls="panel-mapa" type="button">Hypermap</button>
               <button id="tab-metricas" role="tab" aria-selected="false" aria-controls="panel-metricas" type="button" tabindex="-1">Métricas y servicios</button>
               <button id="tab-alerta" role="tab" aria-selected="false" aria-controls="panel-alerta" type="button" tabindex="-1">Alertas</button>
@@ -363,6 +420,47 @@
               <div class="demo-panel-title"><div><h3>Sniffer simulado · VLAN 10</h3><p id="capture-notice">La muestra ARP ilustra cómo se ve el tráfico cuando cada IP corresponde a una sola MAC.</p></div></div>
               <div class="demo-table" tabindex="0" role="region" aria-label="Muestra sintética de tráfico ARP"><table><thead><tr><th scope="col">Hora</th><th scope="col">Protocolo</th><th scope="col">IP anunciada</th><th scope="col">MAC de origen</th><th scope="col">Interfaz</th></tr></thead><tbody id="capture-log"></tbody></table></div>
             </section>
+
+            <section class="demo-panel lw-ecosystem" id="panel-ecosistema" role="tabpanel" aria-labelledby="tab-ecosistema" tabindex="0" hidden>
+              <div class="lw-ecosystem-heading"><div><h3>Ecosistema de TI</h3><p>Selecciona un sistema para ver sus métricas o simula un evento para seguirlo en el mapa.</p></div>
+              <div class="lw-sim-actions" role="group" aria-label="Escenarios del ecosistema">
+                <button class="button button-small" type="button" data-lw-action="camera" aria-pressed="false">Cámara fuera de línea</button>
+                <button class="button button-small" type="button" data-lw-action="disk" aria-pressed="false">Almacenamiento al 95 %</button>
+                <button class="button button-small" type="button" data-lw-action="backup">Simular respaldo automático</button>
+                <button class="button button-text button-small" type="button" data-lw-action="reset">Reiniciar ecosistema</button>
+              </div></div>
+              <div class="lw-diagram" role="group" aria-label="Mapa de sistemas conectados a LinkWich-Monitor">
+                <svg class="lw-wires lw-wires-wide" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path class="lw-wire" data-wire="video" d="M500 200H350Q334 200 334 184V83Q334 67 318 67H170"/><path class="lw-flow" data-wire="video" d="M500 200H350Q334 200 334 184V83Q334 67 318 67H170"/><path class="lw-wire" data-wire="servers" d="M500 200H170"/><path class="lw-flow" data-wire="servers" d="M500 200H170"/><path class="lw-wire" data-wire="power" d="M500 200H350Q334 200 334 216V317Q334 333 318 333H170"/><path class="lw-flow" data-wire="power" d="M500 200H350Q334 200 334 216V317Q334 333 318 333H170"/><path class="lw-wire" data-wire="switches" d="M500 200H650Q666 200 666 184V83Q666 67 682 67H830"/><path class="lw-flow" data-wire="switches" d="M500 200H650Q666 200 666 184V83Q666 67 682 67H830"/><path class="lw-wire" data-wire="routers" d="M500 200H830"/><path class="lw-flow" data-wire="routers" d="M500 200H830"/><path class="lw-wire" data-wire="phone" d="M500 200H650Q666 200 666 216V317Q666 333 682 333H830"/><path class="lw-flow" data-wire="phone" d="M500 200H650Q666 200 666 216V317Q666 333 682 333H830"/></svg><svg class="lw-wires lw-wires-compact" viewBox="0 0 400 448" preserveAspectRatio="none" aria-hidden="true"><path class="lw-wire" data-wire="video" d="M200 56V112H100V168"/><path class="lw-flow" data-wire="video" d="M200 56V112H100V168"/><path class="lw-wire" data-wire="servers" d="M200 56V112H300V168"/><path class="lw-flow" data-wire="servers" d="M200 56V112H300V168"/><path class="lw-wire" data-wire="power" d="M200 56V224H100V280"/><path class="lw-flow" data-wire="power" d="M200 56V224H100V280"/><path class="lw-wire" data-wire="switches" d="M200 56V224H300V280"/><path class="lw-flow" data-wire="switches" d="M200 56V224H300V280"/><path class="lw-wire" data-wire="routers" d="M200 56V336H100V392"/><path class="lw-flow" data-wire="routers" d="M200 56V336H100V392"/><path class="lw-wire" data-wire="phone" d="M200 56V336H300V392"/><path class="lw-flow" data-wire="phone" d="M200 56V336H300V392"/></svg>
+                <div class="lw-hub"><img src="assets/pwa/icon-192.png" alt="" width="42" height="42"><strong>LinkWich-Monitor<sup>®</sup></strong><small id="lw-hub-state">6 sistemas supervisados</small></div>
+                <button class="lw-node lw-node-video" type="button" data-system="video" aria-pressed="true">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 8h.01"/></svg><span><strong>CCTV · VMS / NVR</strong><small>48 / 48 en línea</small></span>
+                </button>
+                <button class="lw-node lw-node-servers" type="button" data-system="servers" aria-pressed="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 6.5h5m-5 11h5"/></svg><span><strong>Servidores</strong><small>Windows · Linux</small></span>
+                </button>
+                <button class="lw-node lw-node-power" type="button" data-system="power" aria-pressed="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="16" height="12" rx="2"/><path d="M21 10v4m-9-5-3 4h4l-2 3"/></svg><span><strong>Energía · UPS</strong><small>En línea · 42 min</small></span>
+                </button>
+                <button class="lw-node lw-node-switches" type="button" data-system="switches" aria-pressed="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 10h3v4H6zm5 0h3v4h-3zm6 0h1m-1 4h1"/></svg><span><strong>Switches</strong><small>Respaldo programado</small></span>
+                </button>
+                <button class="lw-node lw-node-routers" type="button" data-system="routers" aria-pressed="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16m-3-3 3 3-3 3M20 16H4m3-3-3 3 3 3"/></svg><span><strong>Routers</strong><small>WAN operativa</small></span>
+                </button>
+                <button class="lw-node lw-node-phone" type="button" data-system="phone" aria-pressed="false">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h3l1.5 5-2.4 1.7a12 12 0 0 0 5.2 5.2l1.7-2.4L21 14v3c0 2-1.4 3.5-3.2 3.3C10 19.5 4.5 14 3.7 6.2 3.5 4.4 5 3 7 3Z"/></svg><span><strong>Telefonía IP</strong><small>Troncales en línea</small></span>
+                </button>
+              </div>
+              <div class="lw-legend"><span><i></i> Telemetría</span><span><i></i> Alerta</span><span><i></i> Respaldo</span></div>
+              <div class="lw-diagnostics">
+                <div class="lw-inspector" role="region" aria-label="Detalle del sistema seleccionado">
+                  <h4 id="lw-detail-title">Videovigilancia</h4><dl id="lw-detail-metrics"></dl>
+                </div>
+                <div class="lw-inspector" role="region" aria-label="Registro de la simulación">
+                  <h4>Actividad simulada</h4><ol id="lw-event-log" aria-live="polite" aria-relevant="additions text"></ol>
+                </div>
+              </div>
+            </section>
             <p class="sr-only" id="demo-announcement" aria-live="polite"></p>
           </div>
         </div>
@@ -463,7 +561,7 @@
 
   <div id="present-controls" class="present-controls" role="group" aria-label="Navegación de la presentación" hidden>
     <button id="previous" type="button" aria-label="Sección anterior">←</button>
-    <span id="page-number" aria-live="polite">1 / 10</span>
+    <span id="page-number" aria-live="polite">1 / 12</span>
     <button id="next" type="button" aria-label="Sección siguiente">→</button>
     <button id="exit" type="button" aria-label="Salir del modo presentación">✕</button>
   </div>
